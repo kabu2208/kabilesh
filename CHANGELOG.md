@@ -4,6 +4,16 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Slate Signal] - 2026-12-28 15:30:00 IST
+
+### Progression Summary
+Built the offline-first **Slate Signal** Expo Router app (SDK 58) with Deep Slate & Signal Orange light/dark theming, large typography, and 56px minimum touch targets.
+Implemented Calm/Crisis mode toggle, 4-point **Am I Safe?** hazard check blocking capture, offline NDMA India disaster cards with search filtering, and Go-Bag checklist with expiry dates and local reminders.
+Added Call Help (112, 101, 108, 1078) with persisted family SMS contacts, tappable House Map with custom room creation, guided 3-shot camera with SHA-256 & angle overlay, voice notes, damage timeline (SQLite v4), before/after slider, rupee ledger, severity-weighted recovery ring & priority ranking, claim PDF export, zip backup/restore, Tamil/English i18n, flooded house demo mode, and optional PIN/biometric lock.
+Added Jest unit tests covering weighted recovery score, open-damage ranking, INR formatting, NDMA guide integrity, and expiry date parsing.
+
+---
+
 ## [a2b4a70] - 2026-12-10 23:51:22 IST
 
 - **Progression**: `a46535e` --> `57bde24` --> `a2b4a70`
