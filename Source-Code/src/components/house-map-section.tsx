@@ -1,9 +1,11 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ActionButton } from '@/components/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { Radii, Spacing, TouchTarget } from '@/constants/theme';
 import type { DamageRow, DamageSeverity, RoomRow } from '@/db';
+import { useI18n } from '@/hooks/i18n';
 import { useTheme } from '@/hooks/use-theme';
 
 const SEVERITY_RANK: Record<DamageSeverity, number> = {
@@ -38,6 +40,7 @@ type HouseMapSectionProps = {
   selectedRoomId: number | null;
   onSelectRoom: (room: RoomRow) => void;
   onLogDamageForRoom: (room: RoomRow) => void;
+  onAddRoom?: (name: string) => Promise<void>;
 };
 
 export function HouseMapSection({
@@ -46,8 +49,22 @@ export function HouseMapSection({
   selectedRoomId,
   onSelectRoom,
   onLogDamageForRoom,
+  onAddRoom,
 }: HouseMapSectionProps) {
   const theme = useTheme();
+  const { t } = useI18n();
+  const [newRoomName, setNewRoomName] = useState('');
+
+  const handleAdd = async () => {
+    const trimmed = newRoomName.trim();
+    if (!trimmed) {
+      Alert.alert('Room name required', 'Enter a name for the new room.');
+      return;
+    }
+    if (!onAddRoom) return;
+    await onAddRoom(trimmed);
+    setNewRoomName('');
+  };
 
   const getTileColors = (severity: DamageSeverity | null) => {
     switch (severity) {
@@ -107,11 +124,36 @@ export function HouseMapSection({
         { backgroundColor: theme.surface, borderColor: theme.border },
       ]}>
       <View style={styles.header}>
-        <ThemedText type="subtitle">House Map</ThemedText>
+        <ThemedText type="subtitle">{t.houseMapTitle}</ThemedText>
         <ThemedText type="default" themeColor="textSecondary">
           Tap any room. Tile color reflects its worst open damage.
         </ThemedText>
       </View>
+
+      {onAddRoom && (
+        <View style={styles.addRoomRow}>
+          <TextInput
+            value={newRoomName}
+            onChangeText={setNewRoomName}
+            placeholder={t.addRoomPlaceholder}
+            placeholderTextColor={theme.textSecondary}
+            style={[
+              styles.addRoomInput,
+              {
+                backgroundColor: theme.backgroundElement,
+                borderColor: theme.border,
+                color: theme.text,
+              },
+            ]}
+          />
+          <ActionButton
+            label={t.addRoom}
+            variant="secondary"
+            onPress={() => void handleAdd()}
+            style={styles.addRoomBtn}
+          />
+        </View>
+      )}
 
       <View style={styles.legendRow}>
         {[
@@ -201,6 +243,23 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: Spacing.one,
+  },
+  addRoomRow: {
+    flexDirection: 'row',
+    gap: Spacing.two,
+    alignItems: 'center',
+  },
+  addRoomInput: {
+    flex: 1,
+    minHeight: TouchTarget.minHeight,
+    borderRadius: Radii.md,
+    borderWidth: 2,
+    paddingHorizontal: Spacing.three,
+    fontSize: 16,
+  },
+  addRoomBtn: {
+    minWidth: 112,
+    paddingHorizontal: Spacing.three,
   },
   legendRow: {
     flexDirection: 'row',

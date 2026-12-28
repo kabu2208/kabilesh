@@ -327,6 +327,34 @@ export default function HomeScreen() {
     setLedger((prev) => prev.filter((e) => e.id !== id));
   };
 
+  const handleAddRoom = async (name: string) => {
+    if (demoMode) {
+      Alert.alert('Demo Mode', 'Exit Demo Mode to add your own rooms.');
+      return;
+    }
+    if (!usingMemoryFallback) {
+      const id = await roomsRepo.create({ name, floor: 'Custom' });
+      await loadWorkspaceData();
+      setSelectedRoomId(id);
+      return;
+    }
+    const ts = new Date().toISOString();
+    const id = Date.now();
+    setRooms((prev) => [
+      ...prev,
+      {
+        id,
+        name,
+        floor: 'Custom',
+        notes: null,
+        safety_status: 'unknown',
+        created_at: ts,
+        updated_at: ts,
+      },
+    ]);
+    setSelectedRoomId(id);
+  };
+
   const handleSavePhoto = async (input: {
     room_id: number | null;
     uri: string;
@@ -684,6 +712,7 @@ export default function HomeScreen() {
                     setSelectedRoomId(room.id);
                     setDamageLogVisible(true);
                   }}
+                  onAddRoom={handleAddRoom}
                 />
 
                 <DamageTimelineSection
