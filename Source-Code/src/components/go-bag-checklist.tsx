@@ -17,6 +17,7 @@ import {
   parseExpiryDate,
   scheduleExpiryReminder,
 } from '@/hooks/go-bag-reminders';
+import { useI18n } from '@/hooks/i18n';
 import { useTheme } from '@/hooks/use-theme';
 
 const DEFAULT_GO_BAG_ITEMS: readonly {
@@ -75,6 +76,7 @@ function makeMemorySeed(): ChecklistItemRow[] {
 
 export function GoBagChecklist() {
   const theme = useTheme();
+  const { t } = useI18n();
   const [items, setItems] = useState<ChecklistItemRow[]>([]);
   const [newTitle, setNewTitle] = useState('');
   const [newExpiry, setNewExpiry] = useState('');
@@ -249,7 +251,7 @@ export function GoBagChecklist() {
         { backgroundColor: theme.surface, borderColor: theme.border },
       ]}>
       <View style={styles.header}>
-        <ThemedText type="subtitle">Go-Bag Checklist</ThemedText>
+        <ThemedText type="subtitle">{t.goBagTitle}</ThemedText>
         <ThemedText type="default" themeColor="textSecondary">
           {packedCount} / {items.length} packed
           {expiringCount > 0 ? ` · ${expiringCount} expiring soon` : ''}
