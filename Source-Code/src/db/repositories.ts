@@ -5,10 +5,13 @@ import type {
   DamageSeverity,
   DamageStatus,
   DamageType,
+  LedgerEntryRow,
+  LedgerKind,
   PhotoRow,
   RoomRow,
   SafetyStatus,
   ShotType,
+  TimelineStage,
   UpdateKind,
   UpdateRow,
   VoiceNoteRow,
@@ -291,15 +294,21 @@ export const updatesRepo = {
   async create(input: {
     damage_id?: number | null;
     kind?: UpdateKind;
+    stage?: TimelineStage | null;
     body: string;
+    cost_inr?: number | null;
+    photo_uri?: string | null;
   }): Promise<number> {
     const db = await getDatabase();
     const res = await db.runAsync(
-      `INSERT INTO updates (damage_id, kind, body, created_at)
-       VALUES (?, ?, ?, ?)`,
+      `INSERT INTO updates (damage_id, kind, stage, body, cost_inr, photo_uri, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
       input.damage_id ?? null,
       input.kind ?? 'note',
+      input.stage ?? null,
       input.body,
+      input.cost_inr ?? null,
+      input.photo_uri ?? null,
       nowIso()
     );
     return res.lastInsertRowId;
@@ -308,6 +317,53 @@ export const updatesRepo = {
   async remove(id: number): Promise<void> {
     const db = await getDatabase();
     await db.runAsync('DELETE FROM updates WHERE id = ?', id);
+  },
+};
+
+export const ledgerRepo = {
+  async list(filter?: { kind?: LedgerKind; damage_id?: number }): Promise<LedgerEntryRow[]> {
+    const db = await getDatabase();
+    if (filter?.kind !== undefined) {
+      return db.getAllAsync<LedgerEntryRow>(
+        'SELECT * FROM ledger_entries WHERE kind = ? ORDER BY created_at DESC',
+        filter.kind
+      );
+    }
+    if (filter?.damage_id !== undefined) {
+      return db.getAllAsync<LedgerEntryRow>(
+        'SELECT * FROM ledger_entries WHERE damage_id = ? ORDER BY created_at DESC',
+        filter.damage_id
+      );
+    }
+    return db.getAllAsync<LedgerEntryRow>(
+      'SELECT * FROM ledger_entries ORDER BY created_at DESC'
+    );
+  },
+
+  async create(input: {
+    damage_id?: number | null;
+    room_id?: number | null;
+    kind: LedgerKind;
+    amount_inr: number;
+    note?: string | null;
+  }): Promise<number> {
+    const db = await getDatabase();
+    const res = await db.runAsync(
+      `INSERT INTO ledger_entries (damage_id, room_id, kind, amount_inr, note, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      input.damage_id ?? null,
+      input.room_id ?? null,
+      input.kind,
+      input.amount_inr,
+      input.note ?? null,
+      nowIso()
+    );
+    return res.lastInsertRowId;
+  },
+
+  async remove(id: number): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync('DELETE FROM ledger_entries WHERE id = ?', id);
   },
 };
 

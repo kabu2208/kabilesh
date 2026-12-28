@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'slate-signal.db';
-export const CURRENT_SCHEMA_VERSION = 3;
+export const CURRENT_SCHEMA_VERSION = 4;
 
 export type SafetyStatus = 'unknown' | 'safe' | 'hazard';
 export type DamageSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -15,6 +15,8 @@ export type DamageType =
   | 'other';
 export type ShotType = 'wide' | 'closeup' | 'scale';
 export type UpdateKind = 'note' | 'status_change' | 'call' | 'inspection';
+export type TimelineStage = 'found' | 'inspected' | 'repair_started' | 'fixed';
+export type LedgerKind = 'loss' | 'repair' | 'relief';
 
 export interface RoomRow {
   id: number;
@@ -65,7 +67,20 @@ export interface UpdateRow {
   id: number;
   damage_id: number | null;
   kind: UpdateKind;
+  stage: TimelineStage | null;
   body: string;
+  cost_inr: number | null;
+  photo_uri: string | null;
+  created_at: string;
+}
+
+export interface LedgerEntryRow {
+  id: number;
+  damage_id: number | null;
+  room_id: number | null;
+  kind: LedgerKind;
+  amount_inr: number;
+  note: string | null;
   created_at: string;
 }
 
@@ -188,6 +203,28 @@ export const MIGRATIONS: readonly Migration[] = [
 
       CREATE INDEX IF NOT EXISTS idx_voice_notes_damage_id ON voice_notes(damage_id);
       CREATE INDEX IF NOT EXISTS idx_voice_notes_room_id ON voice_notes(room_id);
+    `,
+  },
+  {
+    version: 4,
+    description:
+      'Add timeline stage, cost_inr, photo_uri to updates and create ledger_entries table',
+    sql: `
+      ALTER TABLE updates ADD COLUMN stage TEXT;
+      ALTER TABLE updates ADD COLUMN cost_inr REAL;
+      ALTER TABLE updates ADD COLUMN photo_uri TEXT;
+
+      CREATE TABLE IF NOT EXISTS ledger_entries (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        damage_id INTEGER REFERENCES damages(id) ON DELETE SET NULL,
+        room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('loss', 'repair', 'relief')),
+        amount_inr REAL NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_ledger_kind ON ledger_entries(kind);
     `,
   },
 ];
