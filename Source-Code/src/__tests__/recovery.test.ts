@@ -1,7 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 
 import type { DamageRow } from '@/db/schema';
-import { computeRecoveryScore, formatInr, rankOpenDamages } from '@/utils/recovery';
+import {
+  computeRecoveryScore,
+  formatInr,
+  getRecoveryBadgeLabel,
+  rankOpenDamages,
+} from '@/utils/recovery';
 
 function makeDamage(overrides: Partial<DamageRow>): DamageRow {
   return {
@@ -121,5 +126,24 @@ describe('formatInr', () => {
   it('formats rupees with ₹ symbol', () => {
     expect(formatInr(12500)).toBe('₹12,500');
     expect(formatInr(-500)).toBe('-₹500');
+  });
+});
+
+describe('getRecoveryBadgeLabel', () => {
+  it('maps recovery percentages to readable status labels', () => {
+    expect(getRecoveryBadgeLabel(95)).toBe('Nearly Restored');
+    expect(getRecoveryBadgeLabel(70)).toBe('Good Progress');
+    expect(getRecoveryBadgeLabel(40)).toBe('Repairs Underway');
+    expect(getRecoveryBadgeLabel(10)).toBe('Needs Attention');
+  });
+});
+
+describe('rankOpenDamages edge cases', () => {
+  it('handles invalid created_at timestamps without NaN', () => {
+    const ranked = rankOpenDamages([
+      makeDamage({ id: 1, created_at: 'invalid-date', severity: 'low' }),
+    ]);
+    expect(ranked[0].daysWaiting).toBe(0);
+    expect(Number.isNaN(ranked[0].score)).toBe(false);
   });
 });
