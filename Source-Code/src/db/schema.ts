@@ -1,9 +1,19 @@
 export const DATABASE_NAME = 'slate-signal.db';
-export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_SCHEMA_VERSION = 3;
 
 export type SafetyStatus = 'unknown' | 'safe' | 'hazard';
 export type DamageSeverity = 'low' | 'medium' | 'high' | 'critical';
 export type DamageStatus = 'open' | 'in_progress' | 'resolved';
+export type DamageType =
+  | 'water'
+  | 'crack'
+  | 'fire'
+  | 'electrical'
+  | 'roof'
+  | 'glass'
+  | 'debris'
+  | 'other';
+export type ShotType = 'wide' | 'closeup' | 'scale';
 export type UpdateKind = 'note' | 'status_change' | 'call' | 'inspection';
 
 export interface RoomRow {
@@ -21,6 +31,7 @@ export interface DamageRow {
   room_id: number | null;
   title: string;
   description: string | null;
+  damage_type: DamageType | null;
   severity: DamageSeverity;
   status: DamageStatus;
   created_at: string;
@@ -33,7 +44,20 @@ export interface PhotoRow {
   room_id: number | null;
   uri: string;
   caption: string | null;
+  shot_type: ShotType | null;
+  latitude: number | null;
+  longitude: number | null;
+  sha256: string | null;
   taken_at: string;
+  created_at: string;
+}
+
+export interface VoiceNoteRow {
+  id: number;
+  damage_id: number | null;
+  room_id: number | null;
+  uri: string;
+  duration_ms: number | null;
   created_at: string;
 }
 
@@ -139,6 +163,31 @@ export const MIGRATIONS: readonly Migration[] = [
     sql: `
       ALTER TABLE checklist_items ADD COLUMN expiry_date TEXT;
       ALTER TABLE checklist_items ADD COLUMN reminder_id TEXT;
+    `,
+  },
+  {
+    version: 3,
+    description:
+      'Add damage_type to damages, shot metadata/sha256 to photos, and create voice_notes table',
+    sql: `
+      ALTER TABLE damages ADD COLUMN damage_type TEXT;
+
+      ALTER TABLE photos ADD COLUMN shot_type TEXT;
+      ALTER TABLE photos ADD COLUMN latitude REAL;
+      ALTER TABLE photos ADD COLUMN longitude REAL;
+      ALTER TABLE photos ADD COLUMN sha256 TEXT;
+
+      CREATE TABLE IF NOT EXISTS voice_notes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        damage_id INTEGER REFERENCES damages(id) ON DELETE CASCADE,
+        room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL,
+        uri TEXT NOT NULL,
+        duration_ms INTEGER,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_voice_notes_damage_id ON voice_notes(damage_id);
+      CREATE INDEX IF NOT EXISTS idx_voice_notes_room_id ON voice_notes(room_id);
     `,
   },
 ];

@@ -4,11 +4,14 @@ import type {
   DamageRow,
   DamageSeverity,
   DamageStatus,
+  DamageType,
   PhotoRow,
   RoomRow,
   SafetyStatus,
+  ShotType,
   UpdateKind,
   UpdateRow,
+  VoiceNoteRow,
 } from './schema';
 
 function nowIso(): string {
@@ -114,17 +117,19 @@ export const damagesRepo = {
     room_id?: number | null;
     title: string;
     description?: string | null;
+    damage_type?: DamageType | null;
     severity?: DamageSeverity;
     status?: DamageStatus;
   }): Promise<number> {
     const db = await getDatabase();
     const ts = nowIso();
     const res = await db.runAsync(
-      `INSERT INTO damages (room_id, title, description, severity, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO damages (room_id, title, description, damage_type, severity, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       input.room_id ?? null,
       input.title,
       input.description ?? null,
+      input.damage_type ?? null,
       input.severity ?? 'medium',
       input.status ?? 'open',
       ts,
@@ -139,6 +144,7 @@ export const damagesRepo = {
       room_id: number | null;
       title: string;
       description: string | null;
+      damage_type: DamageType | null;
       severity: DamageSeverity;
       status: DamageStatus;
     }>
@@ -148,11 +154,12 @@ export const damagesRepo = {
     const db = await getDatabase();
     await db.runAsync(
       `UPDATE damages
-       SET room_id = ?, title = ?, description = ?, severity = ?, status = ?, updated_at = ?
+       SET room_id = ?, title = ?, description = ?, damage_type = ?, severity = ?, status = ?, updated_at = ?
        WHERE id = ?`,
       patch.room_id !== undefined ? patch.room_id : existing.room_id,
       patch.title ?? existing.title,
       patch.description !== undefined ? patch.description : existing.description,
+      patch.damage_type !== undefined ? patch.damage_type : existing.damage_type,
       patch.severity ?? existing.severity,
       patch.status ?? existing.status,
       nowIso(),
@@ -191,17 +198,25 @@ export const photosRepo = {
     room_id?: number | null;
     uri: string;
     caption?: string | null;
+    shot_type?: ShotType | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    sha256?: string | null;
     taken_at?: string;
   }): Promise<number> {
     const db = await getDatabase();
     const ts = nowIso();
     const res = await db.runAsync(
-      `INSERT INTO photos (damage_id, room_id, uri, caption, taken_at, created_at)
-       VALUES (?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO photos (damage_id, room_id, uri, caption, shot_type, latitude, longitude, sha256, taken_at, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       input.damage_id ?? null,
       input.room_id ?? null,
       input.uri,
       input.caption ?? null,
+      input.shot_type ?? null,
+      input.latitude ?? null,
+      input.longitude ?? null,
+      input.sha256 ?? null,
       input.taken_at ?? ts,
       ts
     );
@@ -211,6 +226,51 @@ export const photosRepo = {
   async remove(id: number): Promise<void> {
     const db = await getDatabase();
     await db.runAsync('DELETE FROM photos WHERE id = ?', id);
+  },
+};
+
+export const voiceNotesRepo = {
+  async list(filter?: { damage_id?: number; room_id?: number }): Promise<VoiceNoteRow[]> {
+    const db = await getDatabase();
+    if (filter?.damage_id !== undefined) {
+      return db.getAllAsync<VoiceNoteRow>(
+        'SELECT * FROM voice_notes WHERE damage_id = ? ORDER BY created_at DESC',
+        filter.damage_id
+      );
+    }
+    if (filter?.room_id !== undefined) {
+      return db.getAllAsync<VoiceNoteRow>(
+        'SELECT * FROM voice_notes WHERE room_id = ? ORDER BY created_at DESC',
+        filter.room_id
+      );
+    }
+    return db.getAllAsync<VoiceNoteRow>(
+      'SELECT * FROM voice_notes ORDER BY created_at DESC'
+    );
+  },
+
+  async create(input: {
+    damage_id?: number | null;
+    room_id?: number | null;
+    uri: string;
+    duration_ms?: number | null;
+  }): Promise<number> {
+    const db = await getDatabase();
+    const res = await db.runAsync(
+      `INSERT INTO voice_notes (damage_id, room_id, uri, duration_ms, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+      input.damage_id ?? null,
+      input.room_id ?? null,
+      input.uri,
+      input.duration_ms ?? null,
+      nowIso()
+    );
+    return res.lastInsertRowId;
+  },
+
+  async remove(id: number): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync('DELETE FROM voice_notes WHERE id = ?', id);
   },
 };
 

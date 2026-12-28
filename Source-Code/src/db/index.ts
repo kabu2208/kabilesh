@@ -5,6 +5,7 @@ export {
   photosRepo,
   roomsRepo,
   updatesRepo,
+  voiceNotesRepo,
 } from './repositories';
 export {
   CURRENT_SCHEMA_VERSION,
@@ -14,10 +15,13 @@ export {
   type DamageRow,
   type DamageSeverity,
   type DamageStatus,
+  type DamageType,
   type Migration,
   type PhotoRow,
   type RoomRow,
   type SafetyStatus,
+  type ShotType,
   type UpdateKind,
   type UpdateRow,
+  type VoiceNoteRow,
 } from './schema';
