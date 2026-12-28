@@ -7,32 +7,11 @@ import { Radii, Spacing, TouchTarget } from '@/constants/theme';
 import type { DamageRow, DamageSeverity, RoomRow } from '@/db';
 import { useI18n } from '@/hooks/i18n';
 import { useTheme } from '@/hooks/use-theme';
+import { getWorstOpenSeverity } from '@/utils/house-map';
 
-const SEVERITY_RANK: Record<DamageSeverity, number> = {
-  low: 1,
-  medium: 2,
-  high: 3,
-  critical: 4,
-};
+export { getWorstOpenSeverity };
 
-export function getWorstOpenSeverity(
-  roomId: number,
-  damages: readonly DamageRow[]
-): { severity: DamageSeverity | null; openCount: number } {
-  let worst: DamageSeverity | null = null;
-  let openCount = 0;
-
-  for (const d of damages) {
-    if (d.room_id === roomId && d.status !== 'resolved') {
-      openCount += 1;
-      if (!worst || SEVERITY_RANK[d.severity] > SEVERITY_RANK[worst]) {
-        worst = d.severity;
-      }
-    }
-  }
-
-  return { severity: worst, openCount };
-}
+type RoomFilter = 'all' | 'open' | 'clear';
 
 type HouseMapSectionProps = {
   rooms: readonly RoomRow[];
@@ -54,6 +33,13 @@ export function HouseMapSection({
   const theme = useTheme();
   const { t } = useI18n();
   const [newRoomName, setNewRoomName] = useState('');
+  const [roomFilter, setRoomFilter] = useState<RoomFilter>('all');
+
+  const filteredRooms = rooms.filter((room) => {
+    if (roomFilter === 'all') return true;
+    const { openCount } = getWorstOpenSeverity(room.id, damages);
+    return roomFilter === 'open' ? openCount > 0 : openCount === 0;
+  });
 
   const handleAdd = async () => {
     const trimmed = newRoomName.trim();
@@ -173,8 +159,27 @@ export function HouseMapSection({
         ))}
       </View>
 
+      <View style={styles.filterRow}>
+        {(['all', 'open', 'clear'] as const).map((mode) => (
+          <ActionButton
+            key={mode}
+            label={
+              mode === 'all'
+                ? `All (${rooms.length})`
+                : mode === 'open'
+                  ? 'With Open Damage'
+                  : 'Clear'
+            }
+            variant={roomFilter === mode ? 'primary' : 'outline'}
+            selected={roomFilter === mode}
+            onPress={() => setRoomFilter(mode)}
+            style={styles.filterBtn}
+          />
+        ))}
+      </View>
+
       <View style={styles.grid}>
-        {rooms.map((room) => {
+        {filteredRooms.map((room) => {
           const { severity, openCount } = getWorstOpenSeverity(room.id, damages);
           const palette = getTileColors(severity);
           const isSelected = selectedRoom?.id === room.id;
@@ -280,6 +285,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: Spacing.two,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.two,
+  },
+  filterBtn: {
+    flexGrow: 1,
+    minWidth: '30%',
   },
   roomTile: {
     flexGrow: 1,
