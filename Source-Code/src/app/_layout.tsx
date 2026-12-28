@@ -7,6 +7,7 @@ import AppTabs from '@/components/app-tabs';
 import { LockGate } from '@/components/lock-gate';
 import { Colors } from '@/constants/theme';
 import { AppLockProvider } from '@/hooks/app-lock';
+import { I18nProvider } from '@/hooks/i18n';
 import { SafetyStateProvider } from '@/hooks/safety-state';
 import { ThemePreferenceProvider, useThemePreference } from '@/hooks/theme-preference';
 
@@ -48,11 +49,13 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <ThemePreferenceProvider>
-      <SafetyStateProvider>
-        <AppLockProvider>
-          <RootNavigator />
-        </AppLockProvider>
-      </SafetyStateProvider>
+      <I18nProvider>
+        <SafetyStateProvider>
+          <AppLockProvider>
+            <RootNavigator />
+          </AppLockProvider>
+        </SafetyStateProvider>
+      </I18nProvider>
     </ThemePreferenceProvider>
   );
 }

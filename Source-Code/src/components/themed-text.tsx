@@ -1,6 +1,7 @@
 import { Platform, StyleSheet, Text, type TextProps } from 'react-native';
 
 import { Fonts, ThemeColor, Typography } from '@/constants/theme';
+import { useI18n } from '@/hooks/i18n';
 import { useTheme } from '@/hooks/use-theme';
 
 export type ThemedTextProps = TextProps & {
@@ -25,13 +26,25 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const theme = useTheme();
-  const defaultColor = type === 'linkPrimary' ? theme.accent : theme[themeColor ?? 'text'];
+  const { largeFont } = useI18n();
+  const defaultColor =
+    type === 'linkPrimary' ? theme.accent : theme[themeColor ?? 'text'];
+
+  const base = styles[type];
+  const scale = largeFont ? 1.18 : 1;
+  const scaled = largeFont
+    ? {
+        fontSize: Math.round((base.fontSize ?? 18) * scale),
+        lineHeight: Math.round((base.lineHeight ?? 24) * scale),
+      }
+    : undefined;
 
   return (
     <Text
       style={[
         { color: themeColor ? theme[themeColor] : defaultColor },
-        styles[type],
+        base,
+        scaled,
         style,
       ]}
       {...rest}

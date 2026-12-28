@@ -5,6 +5,7 @@ import { ActionButton } from '@/components/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { Radii, Spacing } from '@/constants/theme';
 import { DISASTER_GUIDES, type DisasterId } from '@/data/ndma-guides';
+import { useI18n } from '@/hooks/i18n';
 import { useTheme } from '@/hooks/use-theme';
 
 function GuideSection({
@@ -58,11 +59,14 @@ function GuideSection({
 
 export function DisasterGuidesSection() {
   const theme = useTheme();
+  const { t } = useI18n();
   const [selectedId, setSelectedId] = useState<DisasterId>('flood');
 
   const activeGuide =
     DISASTER_GUIDES.find((guide) => guide.id === selectedId) ??
     DISASTER_GUIDES[0];
+
+  const getLocalizedTitle = (id: DisasterId) => t[id];
 
   return (
     <View
@@ -73,12 +77,13 @@ export function DisasterGuidesSection() {
       <View style={styles.header}>
         <View style={[styles.badge, { backgroundColor: theme.accentSoft }]}>
           <ThemedText type="smallBold" style={{ color: theme.accent }}>
-            OFFLINE READY
+            {t.offlineReady}
           </ThemedText>
         </View>
-        <ThemedText type="subtitle">Emergency Guidance Cards</ThemedText>
+        <ThemedText type="subtitle">{t.emergencyGuides}</ThemedText>
         <ThemedText type="default" themeColor="textSecondary">
-          Quick Do Now, Never Do, and After steps stored offline on this device.
+          Quick {t.doNow}, {t.neverDo}, and {t.after} steps stored offline on
+          this device.
         </ThemedText>
       </View>
 
@@ -88,7 +93,7 @@ export function DisasterGuidesSection() {
           return (
             <ActionButton
               key={guide.id}
-              label={guide.title}
+              label={getLocalizedTitle(guide.id)}
               variant={isSelected ? 'primary' : 'secondary'}
               selected={isSelected}
               onPress={() => setSelectedId(guide.id)}
@@ -99,18 +104,16 @@ export function DisasterGuidesSection() {
       </View>
 
       <View style={styles.guideBody}>
-        <ThemedText type="subtitle">{activeGuide.title}</ThemedText>
+        <ThemedText type="subtitle">
+          {getLocalizedTitle(activeGuide.id)}
+        </ThemedText>
         <ThemedText type="default" themeColor="textSecondary">
           {activeGuide.tagline}
         </ThemedText>
 
-        <GuideSection title="Do now" items={activeGuide.doNow} />
-        <GuideSection
-          title="Never do"
-          items={activeGuide.neverDo}
-          accentBorder
-        />
-        <GuideSection title="After" items={activeGuide.after} />
+        <GuideSection title={t.doNow} items={activeGuide.doNow} />
+        <GuideSection title={t.neverDo} items={activeGuide.neverDo} accentBorder />
+        <GuideSection title={t.after} items={activeGuide.after} />
 
         <View
           style={[
@@ -120,7 +123,7 @@ export function DisasterGuidesSection() {
               borderColor: theme.border,
             },
           ]}>
-          <ThemedText type="smallBold">Source</ThemedText>
+          <ThemedText type="smallBold">{t.source}</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {activeGuide.sourceName}
           </ThemedText>
