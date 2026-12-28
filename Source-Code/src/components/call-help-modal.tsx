@@ -1,5 +1,6 @@
 import * as Location from 'expo-location';
-import { useState } from 'react';
+import * as SecureStore from 'expo-secure-store';
+import { useEffect, useState } from 'react';
 import {
   Alert,
   Linking,
@@ -47,6 +48,9 @@ const EMERGENCY_NUMBERS = [
   },
 ] as const;
 
+const FAMILY_CONTACTS_KEY = 'slate_signal_family_contacts';
+let memoryContactsFallback = '';
+
 type CallHelpModalProps = {
   visible: boolean;
   onClose: () => void;
@@ -61,6 +65,38 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
     null
   );
   const [locating, setLocating] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        if (Platform.OS === 'web') {
+          if (active && memoryContactsFallback) {
+            setContacts(memoryContactsFallback);
+          }
+          return;
+        }
+        const saved = await SecureStore.getItemAsync(FAMILY_CONTACTS_KEY);
+        if (active && saved) {
+          setContacts(saved);
+        }
+      } catch {
+        // Ignore storage read errors silently.
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleContactsChange = (value: string) => {
+    setContacts(value);
+    if (Platform.OS === 'web') {
+      memoryContactsFallback = value;
+      return;
+    }
+    void SecureStore.setItemAsync(FAMILY_CONTACTS_KEY, value).catch(() => {});
+  };
 
   const activeHazards = HAZARD_QUESTIONS.filter(
     (q) => answers[q.key] === 'yes'
@@ -318,7 +354,7 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
                   </ThemedText>
                   <TextInput
                     value={contacts}
-                    onChangeText={setContacts}
+                    onChangeText={handleContactsChange}
                     placeholder="+919876543210, +919123456789"
                     placeholderTextColor={theme.textSecondary}
                     keyboardType="phone-pad"
