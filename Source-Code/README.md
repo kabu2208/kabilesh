@@ -6,10 +6,10 @@ An offline-first **Expo Router (SDK 58)** mobile app with a high-contrast **Deep
 
 - **Calm / Crisis Toggle**: Crisis mode hides clutter and shows only **Am I Safe**, **Capture Damage**, and **Call Help**.
 - **Am I Safe? Hazard Check**: 4-point check (**Gas smell**, **Live wires**, **Wall cracks**, **Rising water**). Any **Yes** immediately shows **DO NOT ENTER** and blocks damage capture.
-- **Emergency Call & Family SMS Draft**: One-tap `tel:` buttons for **112**, **101**, **108**, and **1078**, plus an SMS draft with safety status and optional GPS coordinates.
-- **Offline NDMA India Guidance Cards**: Bundled **Do now / Never do / After** cards for **Flood**, **Cyclone**, **Fire**, and **Earthquake** with `ndma.gov.in` sources shown.
+- **Emergency Call & Family SMS Draft**: One-tap `tel:` buttons for **112**, **101**, **108**, and **1078** in a 2×2 dial grid, persisted family phone numbers (`expo-secure-store`), and an SMS draft with safety status and optional GPS coordinates.
+- **Offline NDMA India Guidance Cards**: Bundled **Do now / Never do / After** cards for **Flood**, **Cyclone**, **Fire**, and **Earthquake** with offline search filtering, quick helpline bar, and `ndma.gov.in` sources shown.
 - **Go-Bag Checklist**: SQLite-backed items with `YYYY-MM-DD` expiry dates, expiring-soon badges, and local push reminders (`expo-notifications`).
-- **Tappable House Map**: Room tiles color-coded by worst open damage severity (`Clear`, `Low`, `Medium`, `High`, `Critical`).
+- **Tappable House Map**: Room tiles color-coded by worst open damage severity (`Clear`, `Low`, `Medium`, `High`, `Critical`), room filter chips (**All / With Open Damage / Clear**), and custom room creation.
 - **Guided 3-Shot Damage Camera**: `expo-camera` workflow for **Wide**, **Close-up**, and **Scale Object** shots with timestamp, optional GPS, **SHA-256 fingerprint** (`expo-crypto` + `expo-file-system`), and a faint first-photo overlay for angle-matching retakes.
 - **Voice Notes**: Record, play/pause, and delete voice notes with `expo-audio`.
 - **Damage Logger & Timeline**: Icon-tile damage type/severity picker (auto-filling title & room), plus timeline stages (**Found**, **Inspected**, **Repair Started**, **Fixed**) with notes, photos, and ₹ costs.
