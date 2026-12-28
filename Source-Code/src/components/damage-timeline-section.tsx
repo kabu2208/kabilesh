@@ -49,12 +49,20 @@ export function DamageTimelineSection({
   const [selectedDamageId, setSelectedDamageId] = useState<number | null>(
     damages[0]?.id ?? null
   );
+  const [statusFilter, setStatusFilter] = useState<'all' | 'open' | 'in_progress' | 'resolved'>('all');
   const [stage, setStage] = useState<TimelineStage>('inspected');
   const [note, setNote] = useState('');
   const [costText, setCostText] = useState('');
 
+  const filteredDamages = damages.filter((d) =>
+    statusFilter === 'all' ? true : d.status === statusFilter
+  );
+
   const activeDamage =
-    damages.find((d) => d.id === selectedDamageId) ?? damages[0] ?? null;
+    filteredDamages.find((d) => d.id === selectedDamageId) ??
+    filteredDamages[0] ??
+    damages[0] ??
+    null;
 
   const activeUpdates = activeDamage
     ? updates.filter((u) => u.damage_id === activeDamage.id)
@@ -109,8 +117,28 @@ export function DamageTimelineSection({
         </ThemedText>
       ) : (
         <>
+          <View style={styles.stageRow}>
+            {(
+              [
+                { key: 'all', label: 'All' },
+                { key: 'open', label: 'Open' },
+                { key: 'in_progress', label: 'In Repair' },
+                { key: 'resolved', label: 'Fixed' },
+              ] as const
+            ).map((opt) => (
+              <ActionButton
+                key={opt.key}
+                label={opt.label}
+                variant={statusFilter === opt.key ? 'primary' : 'outline'}
+                selected={statusFilter === opt.key}
+                onPress={() => setStatusFilter(opt.key)}
+                style={styles.stageButton}
+              />
+            ))}
+          </View>
+
           <View style={styles.damagePicker}>
-            {damages.slice(0, 6).map((d) => (
+            {filteredDamages.slice(0, 6).map((d) => (
               <ActionButton
                 key={d.id}
                 label={d.title}
