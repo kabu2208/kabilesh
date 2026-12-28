@@ -1,5 +1,5 @@
 export const DATABASE_NAME = 'slate-signal.db';
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export type SafetyStatus = 'unknown' | 'safe' | 'hazard';
 export type DamageSeverity = 'low' | 'medium' | 'high' | 'critical';
@@ -52,6 +52,8 @@ export interface ChecklistItemRow {
   category: string | null;
   is_done: 0 | 1;
   sort_order: number;
+  expiry_date: string | null;
+  reminder_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -129,6 +131,14 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX IF NOT EXISTS idx_updates_damage_id ON updates(damage_id);
       CREATE INDEX IF NOT EXISTS idx_checklist_done_order
         ON checklist_items(is_done, sort_order);
+    `,
+  },
+  {
+    version: 2,
+    description: 'Add expiry_date and reminder_id columns to checklist_items',
+    sql: `
+      ALTER TABLE checklist_items ADD COLUMN expiry_date TEXT;
+      ALTER TABLE checklist_items ADD COLUMN reminder_id TEXT;
     `,
   },
 ];

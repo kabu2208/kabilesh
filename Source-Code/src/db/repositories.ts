@@ -270,16 +270,20 @@ export const checklistRepo = {
     title: string;
     category?: string | null;
     sort_order?: number;
+    expiry_date?: string | null;
+    reminder_id?: string | null;
   }): Promise<number> {
     const db = await getDatabase();
     const ts = nowIso();
     const res = await db.runAsync(
-      `INSERT INTO checklist_items (room_id, title, category, is_done, sort_order, created_at, updated_at)
-       VALUES (?, ?, ?, 0, ?, ?, ?)`,
+      `INSERT INTO checklist_items (room_id, title, category, is_done, sort_order, expiry_date, reminder_id, created_at, updated_at)
+       VALUES (?, ?, ?, 0, ?, ?, ?, ?, ?)`,
       input.room_id ?? null,
       input.title,
       input.category ?? null,
       input.sort_order ?? 0,
+      input.expiry_date ?? null,
+      input.reminder_id ?? null,
       ts,
       ts
     );
@@ -291,6 +295,21 @@ export const checklistRepo = {
     await db.runAsync(
       'UPDATE checklist_items SET is_done = ?, updated_at = ? WHERE id = ?',
       isDone ? 1 : 0,
+      nowIso(),
+      id
+    );
+  },
+
+  async setExpiryAndReminder(
+    id: number,
+    expiryDate: string | null,
+    reminderId: string | null
+  ): Promise<void> {
+    const db = await getDatabase();
+    await db.runAsync(
+      'UPDATE checklist_items SET expiry_date = ?, reminder_id = ?, updated_at = ? WHERE id = ?',
+      expiryDate,
+      reminderId,
       nowIso(),
       id
     );

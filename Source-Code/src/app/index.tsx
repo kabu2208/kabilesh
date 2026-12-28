@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
 import { DisasterGuidesSection } from '@/components/disaster-guides-section';
+import { GoBagChecklist } from '@/components/go-bag-checklist';
 import { SafetyCheckModal } from '@/components/safety-check-modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
@@ -257,6 +258,8 @@ export default function HomeScreen() {
                 </View>
 
                 <DisasterGuidesSection />
+
+                <GoBagChecklist />
               </>
             )}
           </View>
