@@ -202,7 +202,7 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
                 </View>
 
                 <ActionButton
-                  label="Close"
+                  label={t.closeLabel}
                   variant="secondary"
                   onPress={onClose}
                   style={styles.topCloseBtn}
@@ -250,7 +250,7 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
 
               {/* 2x2 Emergency Dial Grid */}
               <View style={styles.sectionBlock}>
-                <ThemedText type="subtitle">Tap to Dial</ThemedText>
+                <ThemedText type="subtitle">{t.tapToDial}</ThemedText>
                 <View style={styles.dialGrid}>
                   {EMERGENCY_NUMBERS.map((item) => {
                     const isPrimary = item.primary;
@@ -327,7 +327,7 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
                   { backgroundColor: theme.surface, borderColor: theme.border },
                 ]}>
                 <View style={styles.smsHeaderRow}>
-                  <ThemedText type="subtitle">Family SMS Alert</ThemedText>
+                  <ThemedText type="subtitle">{t.familySmsAlert}</ThemedText>
                   <View
                     style={[
                       styles.gpsChip,
@@ -400,7 +400,7 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
                 </View>
 
                 <ActionButton
-                  label="Open SMS Draft to Family"
+                  label={t.openSmsDraft}
                   variant="primary"
                   onPress={() => void handleOpenSms()}
                   style={styles.sendSmsButton}

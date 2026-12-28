@@ -49,6 +49,10 @@ const STRINGS = {
     houseMapTitle: 'House Map',
     addRoomPlaceholder: 'Add custom room (e.g. Store Room)',
     addRoom: 'Add Room',
+    familySmsAlert: 'Family SMS Alert',
+    tapToDial: 'Tap to Dial',
+    openSmsDraft: 'Open SMS Draft to Family',
+    closeLabel: 'Close',
   },
   ta: {
     calm: 'அமைதி',
@@ -90,6 +94,10 @@ const STRINGS = {
     houseMapTitle: 'வீட்டு வரைபடம்',
     addRoomPlaceholder: 'புதிய அறையைச் சேர்',
     addRoom: 'அறை சேர்',
+    familySmsAlert: 'குடும்ப SMS எச்சரிக்கை',
+    tapToDial: 'அழைக்க தட்டவும்',
+    openSmsDraft: 'குடும்ப SMS வரைவைத் திறக்கவும்',
+    closeLabel: 'மூடு',
   },
 } as const;
 
