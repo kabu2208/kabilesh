@@ -5,6 +5,7 @@ import {
   Linking,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   TextInput,
@@ -15,14 +16,35 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radii, Spacing, TouchTarget } from '@/constants/theme';
+import { useI18n } from '@/hooks/i18n';
 import { HAZARD_QUESTIONS, useSafetyState } from '@/hooks/safety-state';
 import { useTheme } from '@/hooks/use-theme';
 
 const EMERGENCY_NUMBERS = [
-  { number: '112', label: '112 · National Emergency' },
-  { number: '101', label: '101 · Fire Services' },
-  { number: '108', label: '108 · Ambulance' },
-  { number: '1078', label: '1078 · Disaster Helpline (NDMA)' },
+  {
+    number: '112',
+    service: 'National Emergency',
+    icon: '🆘',
+    primary: true,
+  },
+  {
+    number: '101',
+    service: 'Fire Services',
+    icon: '🚒',
+    primary: false,
+  },
+  {
+    number: '108',
+    service: 'Ambulance',
+    icon: '🚑',
+    primary: false,
+  },
+  {
+    number: '1078',
+    service: 'NDMA Disaster',
+    icon: '🛟',
+    primary: false,
+  },
 ] as const;
 
 type CallHelpModalProps = {
@@ -32,6 +54,7 @@ type CallHelpModalProps = {
 
 export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
   const theme = useTheme();
+  const { t } = useI18n();
   const { answers, hasHazard, isSafeToEnter } = useSafetyState();
   const [contacts, setContacts] = useState('');
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(
@@ -48,6 +71,12 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
     : isSafeToEnter
       ? 'SAFE TO ENTER — all 4 hazard checks answered No'
       : 'Safety check not finished yet';
+
+  const statusBadge = hasHazard
+    ? { label: t.doNotEnter, detail: activeHazards.join(' · '), urgent: true }
+    : isSafeToEnter
+      ? { label: 'SAFE TO ENTER', detail: 'All 4 checks answered No', urgent: false }
+      : { label: 'CHECK PENDING', detail: 'Run Am I Safe check anytime', urgent: false };
 
   const smsBody = [
     'Emergency status from Slate Signal:',
@@ -121,81 +150,214 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
-              <View style={styles.header}>
-                <ThemedText type="title">Call Help</ThemedText>
-                <ThemedText type="default" themeColor="textSecondary">
-                  One-tap emergency numbers for India, plus an SMS draft with
-                  your safety status and location.
-                </ThemedText>
-              </View>
-
-              <View
-                style={[
-                  styles.card,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
-                ]}>
-                <ThemedText type="subtitle">Emergency Helplines</ThemedText>
-                <View style={styles.callStack}>
-                  {EMERGENCY_NUMBERS.map((item) => (
-                    <ActionButton
-                      key={item.number}
-                      label={item.label}
-                      variant={item.number === '112' ? 'primary' : 'secondary'}
-                      onPress={() => void handleCall(item.number)}
-                      style={styles.callButton}
-                    />
-                  ))}
+              {/* Top Header */}
+              <View style={styles.topRow}>
+                <View style={styles.headerText}>
+                  <View
+                    style={[
+                      styles.emergencyPill,
+                      { backgroundColor: theme.accentSoft },
+                    ]}>
+                    <ThemedText type="smallBold" style={{ color: theme.accent }}>
+                      SOS · INDIA HELPLINES
+                    </ThemedText>
+                  </View>
+                  <ThemedText type="title">{t.callHelp}</ThemedText>
                 </View>
+
+                <ActionButton
+                  label="Close"
+                  variant="secondary"
+                  onPress={onClose}
+                  style={styles.topCloseBtn}
+                />
               </View>
 
+              {/* Live Safety Status Banner */}
               <View
                 style={[
-                  styles.card,
-                  { backgroundColor: theme.surface, borderColor: theme.border },
+                  styles.statusCard,
+                  {
+                    backgroundColor: statusBadge.urgent
+                      ? theme.accentSoft
+                      : theme.surface,
+                    borderColor: statusBadge.urgent
+                      ? theme.accent
+                      : theme.border,
+                  },
                 ]}>
-                <ThemedText type="subtitle">SMS Family Contacts</ThemedText>
-                <ThemedText type="default" themeColor="textSecondary">
-                  Enter one or more numbers separated by commas.
-                </ThemedText>
-
-                <TextInput
-                  value={contacts}
-                  onChangeText={setContacts}
-                  placeholder="e.g. +919876543210, +919123456789"
-                  placeholderTextColor={theme.textSecondary}
-                  keyboardType="phone-pad"
+                <View
                   style={[
-                    styles.input,
+                    styles.statusDot,
                     {
-                      backgroundColor: theme.backgroundElement,
-                      borderColor: theme.border,
-                      color: theme.text,
+                      backgroundColor: statusBadge.urgent
+                        ? theme.accent
+                        : isSafeToEnter
+                          ? '#16A34A'
+                          : theme.textSecondary,
                     },
                   ]}
                 />
+                <View style={styles.statusBody}>
+                  <ThemedText
+                    type="defaultBold"
+                    style={
+                      statusBadge.urgent ? { color: theme.accent } : undefined
+                    }>
+                    {statusBadge.label}
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    {statusBadge.detail}
+                  </ThemedText>
+                </View>
+              </View>
+
+              {/* 2x2 Emergency Dial Grid */}
+              <View style={styles.sectionBlock}>
+                <ThemedText type="subtitle">Tap to Dial</ThemedText>
+                <View style={styles.dialGrid}>
+                  {EMERGENCY_NUMBERS.map((item) => {
+                    const isPrimary = item.primary;
+                    return (
+                      <Pressable
+                        key={item.number}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Call ${item.number} ${item.service}`}
+                        onPress={() => void handleCall(item.number)}
+                        style={({ pressed }) => [
+                          styles.dialTile,
+                          {
+                            backgroundColor: isPrimary
+                              ? pressed
+                                ? theme.accentPressed
+                                : theme.accent
+                              : pressed
+                                ? theme.backgroundSelected
+                                : theme.surface,
+                            borderColor: isPrimary
+                              ? theme.accentPressed
+                              : theme.border,
+                          },
+                        ]}>
+                        <View style={styles.dialTopRow}>
+                          <ThemedText type="subtitle">{item.icon}</ThemedText>
+                          <View
+                            style={[
+                              styles.callChip,
+                              {
+                                backgroundColor: isPrimary
+                                  ? 'rgba(0,0,0,0.18)'
+                                  : theme.accentSoft,
+                              },
+                            ]}>
+                            <ThemedText
+                              type="smallBold"
+                              style={{
+                                color: isPrimary
+                                  ? theme.accentText
+                                  : theme.accent,
+                              }}>
+                              CALL
+                            </ThemedText>
+                          </View>
+                        </View>
+
+                        <ThemedText
+                          type="title"
+                          style={{
+                            color: isPrimary ? theme.accentText : theme.text,
+                          }}>
+                          {item.number}
+                        </ThemedText>
+                        <ThemedText
+                          type="smallBold"
+                          style={{
+                            color: isPrimary
+                              ? theme.accentText
+                              : theme.textSecondary,
+                          }}>
+                          {item.service}
+                        </ThemedText>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+
+              {/* SMS Family Alert Card */}
+              <View
+                style={[
+                  styles.card,
+                  { backgroundColor: theme.surface, borderColor: theme.border },
+                ]}>
+                <View style={styles.smsHeaderRow}>
+                  <ThemedText type="subtitle">Family SMS Alert</ThemedText>
+                  <View
+                    style={[
+                      styles.gpsChip,
+                      {
+                        backgroundColor: coords
+                          ? theme.accentSoft
+                          : theme.backgroundElement,
+                        borderColor: coords ? theme.accent : theme.border,
+                      },
+                    ]}>
+                    <ThemedText
+                      type="smallBold"
+                      style={{
+                        color: coords ? theme.accent : theme.textSecondary,
+                      }}>
+                      {coords ? 'GPS ON' : 'NO GPS'}
+                    </ThemedText>
+                  </View>
+                </View>
+
+                <View style={styles.inputGroup}>
+                  <ThemedText type="smallBold">
+                    Family Phone Numbers (comma-separated)
+                  </ThemedText>
+                  <TextInput
+                    value={contacts}
+                    onChangeText={setContacts}
+                    placeholder="+919876543210, +919123456789"
+                    placeholderTextColor={theme.textSecondary}
+                    keyboardType="phone-pad"
+                    style={[
+                      styles.input,
+                      {
+                        backgroundColor: theme.backgroundElement,
+                        borderColor: theme.border,
+                        color: theme.text,
+                      },
+                    ]}
+                  />
+                </View>
 
                 <ActionButton
                   label={
                     locating
-                      ? 'Getting Location...'
+                      ? 'Getting GPS Location...'
                       : coords
-                        ? `Location Attached (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`
-                        : 'Attach My Location (Optional)'
+                        ? `Refresh Location (${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)})`
+                        : 'Attach My GPS Location (Optional)'
                   }
                   variant="outline"
                   disabled={locating}
                   onPress={() => void handleFetchLocation()}
                 />
 
+                {/* Message-Bubble Draft Preview */}
                 <View
                   style={[
-                    styles.previewBox,
+                    styles.messageBubble,
                     {
                       backgroundColor: theme.backgroundElement,
-                      borderColor: hasHazard ? theme.accent : theme.border,
+                      borderLeftColor: hasHazard ? theme.accent : theme.border,
                     },
                   ]}>
-                  <ThemedText type="smallBold">SMS Draft Preview</ThemedText>
+                  <ThemedText type="smallBold" style={styles.bubbleLabel}>
+                    Draft Message Preview
+                  </ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
                     {smsBody}
                   </ThemedText>
@@ -205,14 +367,9 @@ export function CallHelpModal({ visible, onClose }: CallHelpModalProps) {
                   label="Open SMS Draft to Family"
                   variant="primary"
                   onPress={() => void handleOpenSms()}
+                  style={styles.sendSmsButton}
                 />
               </View>
-
-              <ActionButton
-                label="Close Call Help"
-                variant="secondary"
-                onPress={onClose}
-              />
             </View>
           </ScrollView>
         </SafeAreaView>
@@ -238,8 +395,70 @@ const styles = StyleSheet.create({
     maxWidth: MaxContentWidth,
     gap: Spacing.four,
   },
-  header: {
+  topRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+  },
+  headerText: {
+    flex: 1,
     gap: Spacing.two,
+  },
+  emergencyPill: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one + 2,
+    borderRadius: Radii.pill,
+  },
+  topCloseBtn: {
+    minWidth: 96,
+    paddingHorizontal: Spacing.three,
+  },
+  statusCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    padding: Spacing.three,
+    borderRadius: Radii.lg,
+    borderWidth: 2,
+  },
+  statusDot: {
+    width: 14,
+    height: 14,
+    borderRadius: Radii.pill,
+  },
+  statusBody: {
+    flex: 1,
+    gap: 2,
+  },
+  sectionBlock: {
+    gap: Spacing.two,
+  },
+  dialGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: Spacing.three,
+  },
+  dialTile: {
+    flexGrow: 1,
+    minWidth: '45%',
+    minHeight: 132,
+    padding: Spacing.three,
+    borderRadius: Radii.lg,
+    borderWidth: 2,
+    justifyContent: 'space-between',
+    gap: Spacing.one,
+  },
+  dialTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  callChip: {
+    paddingHorizontal: Spacing.two + 2,
+    paddingVertical: Spacing.one,
+    borderRadius: Radii.pill,
   },
   card: {
     padding: Spacing.four,
@@ -247,11 +466,20 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     gap: Spacing.three,
   },
-  callStack: {
-    gap: Spacing.three,
+  smsHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.two,
   },
-  callButton: {
-    minHeight: 64,
+  gpsChip: {
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.one,
+    borderRadius: Radii.pill,
+    borderWidth: 1,
+  },
+  inputGroup: {
+    gap: Spacing.one + 2,
   },
   input: {
     minHeight: TouchTarget.minHeight,
@@ -260,10 +488,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     fontSize: 18,
   },
-  previewBox: {
+  messageBubble: {
     padding: Spacing.three,
     borderRadius: Radii.md,
-    borderWidth: 2,
+    borderLeftWidth: 4,
     gap: Spacing.one,
+  },
+  bubbleLabel: {
+    marginBottom: 2,
+  },
+  sendSmsButton: {
+    minHeight: 64,
   },
 });
