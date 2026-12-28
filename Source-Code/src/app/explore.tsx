@@ -101,6 +101,10 @@ export default function ThemeScreen() {
                   ? ' · Fingerprint on'
                   : ''}
               </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Tip: Avoid repeated digits like 0000 or 1234. Emergency &amp;
+                Safety access always bypasses this lock.
+              </ThemedText>
 
               <TextInput
                 value={pinDraft}
