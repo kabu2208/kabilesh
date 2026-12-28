@@ -4,6 +4,16 @@ All notable commit-by-commit progressions for this project are documented in thi
 
 ---
 
+## [Polish & Tests] - 2026-12-28 15:40:00 IST
+
+### Progression Summary
+Expanded Tamil (`தமிழ்`) translations across **SafetyCheckModal**, **CallHelpModal**, and **GoBagChecklist**, and added a live last-checked timestamp to the safety check flow.
+Added filter chips across **House Map** (All / With Open Damage / Clear), **Damage Timeline** (All / Open / In Repair / Fixed), and **Rupee Ledger** (All / Loss / Repair / Relief), plus an India helpline bar on NDMA disaster cards.
+Improved accessibility labels on `ActionButton`, added a PIN hygiene hint, and added a readable recovery status badge label helper.
+Extracted `getWorstOpenSeverity` into `src/utils/house-map.ts`, added a backup filename sanitizer, expanded Jest coverage (`house-map.test.ts` and `recovery.test.ts` edge cases), and updated `README.md`.
+
+---
+
 ## [Slate Signal] - 2026-12-28 15:30:00 IST
 
 ### Progression Summary
