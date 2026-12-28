@@ -27,6 +27,7 @@ export function ActionButton({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={rest.accessibilityLabel ?? label}
       accessibilityState={{ disabled: !!disabled, selected }}
       disabled={disabled}
       style={({ pressed }) => {
