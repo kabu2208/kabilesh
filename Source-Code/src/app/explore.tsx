@@ -1,180 +1,222 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { ExternalLink } from '@/components/external-link';
+import { ActionButton } from '@/components/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import {
+  BottomTabInset,
+  MaxContentWidth,
+  Radii,
+  Spacing,
+  TouchTarget,
+  type ThemeColor,
+} from '@/constants/theme';
+import { useThemePreference } from '@/hooks/theme-preference';
 import { useTheme } from '@/hooks/use-theme';
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+const SWATCHES: { key: ThemeColor; label: string }[] = [
+  { key: 'background', label: 'Background (Deep Slate)' },
+  { key: 'surface', label: 'Surface Card' },
+  { key: 'backgroundElement', label: 'Element Fill' },
+  { key: 'border', label: 'Border' },
+  { key: 'text', label: 'Primary Text' },
+  { key: 'textSecondary', label: 'Secondary Text' },
+  { key: 'accent', label: 'Signal Orange Accent' },
+  { key: 'accentSoft', label: 'Signal Orange Soft' },
+];
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+export default function ThemeScreen() {
+  const theme = useTheme();
+  const { scheme, setPreference } = useThemePreference();
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
-
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
-
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
+    <ThemedView style={styles.root}>
+      <SafeAreaView style={styles.safeArea} edges={['top', 'left', 'right']}>
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}>
+          <View style={styles.content}>
+            <View style={styles.header}>
+              <ThemedText type="title">Theme System</ThemedText>
+              <ThemedText type="default" themeColor="textSecondary">
+                Active palette: {scheme === 'dark' ? 'Dark' : 'Light'} mode.
+                Colors, typography, and touch targets are defined in{' '}
+                <ThemedText type="code">src/constants/theme.ts</ThemedText>.
               </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
+
+              <ActionButton
+                label={`Switch to ${scheme === 'dark' ? 'Light' : 'Dark'} Mode`}
+                variant="primary"
+                onPress={() =>
+                  setPreference(scheme === 'dark' ? 'light' : 'dark')
+                }
               />
-            </ThemedView>
-          </Collapsible>
+            </View>
 
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}>
+              <ThemedText type="subtitle">Color Tokens</ThemedText>
 
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
+              <View style={styles.swatchList}>
+                {SWATCHES.map((swatch) => (
+                  <View
+                    key={swatch.key}
+                    style={[
+                      styles.swatchRow,
+                      {
+                        backgroundColor: theme.backgroundElement,
+                        borderColor: theme.border,
+                      },
+                    ]}>
+                    <View
+                      style={[
+                        styles.swatchChip,
+                        {
+                          backgroundColor: theme[swatch.key],
+                          borderColor: theme.border,
+                        },
+                      ]}
+                    />
+                    <View style={styles.swatchMeta}>
+                      <ThemedText type="defaultBold">{swatch.label}</ThemedText>
+                      <ThemedText type="code" themeColor="textSecondary">
+                        {swatch.key} · {theme[swatch.key]}
+                      </ThemedText>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            </View>
 
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}>
+              <ThemedText type="subtitle">Large Text Scale</ThemedText>
+
+              <View style={styles.typeStack}>
+                <View style={styles.typeRow}>
+                  <ThemedText type="title">Title</ThemedText>
+                  <ThemedText type="code" themeColor="textSecondary">
+                    36px / 42px · 800
+                  </ThemedText>
+                </View>
+
+                <View style={styles.typeRow}>
+                  <ThemedText type="subtitle">Subtitle</ThemedText>
+                  <ThemedText type="code" themeColor="textSecondary">
+                    26px / 34px · 700
+                  </ThemedText>
+                </View>
+
+                <View style={styles.typeRow}>
+                  <ThemedText type="default">
+                    Default body text stays large and high contrast.
+                  </ThemedText>
+                  <ThemedText type="code" themeColor="textSecondary">
+                    18px / 26px · 500
+                  </ThemedText>
+                </View>
+
+                <View style={styles.typeRow}>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Small helper text never drops below 16px.
+                  </ThemedText>
+                  <ThemedText type="code" themeColor="textSecondary">
+                    16px / 22px · 500
+                  </ThemedText>
+                </View>
+              </View>
+            </View>
+
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}>
+              <ThemedText type="subtitle">56px Touch Targets</ThemedText>
+              <ThemedText type="default" themeColor="textSecondary">
+                All interactive controls use{' '}
+                <ThemedText type="code">
+                  TouchTarget.minHeight = {TouchTarget.minHeight}
+                </ThemedText>{' '}
+                for confident thumb taps.
+              </ThemedText>
+
+              <View style={styles.actionsStack}>
+                <ActionButton label="Primary (56px min)" variant="primary" />
+                <ActionButton label="Secondary (56px min)" variant="secondary" />
+                <ActionButton label="Outline (56px min)" variant="outline" />
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </SafeAreaView>
+    </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
+  root: {
     flex: 1,
   },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  safeArea: {
+    flex: 1,
   },
-  container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
-  },
-  titleContainer: {
-    gap: Spacing.three,
-    alignItems: 'center',
+  scrollContent: {
     paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
-  },
-  centerText: {
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
+    paddingTop: Spacing.four,
+    paddingBottom: BottomTabInset + Spacing.six,
     alignItems: 'center',
   },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
-    paddingTop: Spacing.three,
-  },
-  collapsibleContent: {
-    alignItems: 'center',
-  },
-  imageTutorial: {
+  content: {
     width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
+    maxWidth: MaxContentWidth,
+    gap: Spacing.four,
   },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  header: {
+    gap: Spacing.three,
+  },
+  card: {
+    padding: Spacing.four,
+    borderRadius: Radii.lg,
+    borderWidth: 2,
+    gap: Spacing.three,
+  },
+  swatchList: {
+    gap: Spacing.two,
+  },
+  swatchRow: {
+    minHeight: TouchTarget.minHeight,
+    padding: Spacing.two,
+    borderRadius: Radii.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+  },
+  swatchChip: {
+    width: 44,
+    height: 44,
+    borderRadius: Radii.sm,
+    borderWidth: 1,
+  },
+  swatchMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  typeStack: {
+    gap: Spacing.three,
+  },
+  typeRow: {
+    gap: Spacing.one,
+  },
+  actionsStack: {
+    gap: Spacing.three,
   },
 });
