@@ -31,8 +31,13 @@ export function RupeeLedgerSection({
 }: RupeeLedgerSectionProps) {
   const theme = useTheme();
   const [kind, setKind] = useState<LedgerKind>('loss');
+  const [filterKind, setFilterKind] = useState<'all' | LedgerKind>('all');
   const [amountText, setAmountText] = useState('');
   const [note, setNote] = useState('');
+
+  const visibleEntries = entries.filter((e) =>
+    filterKind === 'all' ? true : e.kind === filterKind
+  );
 
   const totals = entries.reduce(
     (acc, e) => {
@@ -67,7 +72,9 @@ export function RupeeLedgerSection({
         { backgroundColor: theme.surface, borderColor: theme.border },
       ]}>
       <View style={styles.header}>
-        <ThemedText type="subtitle">Rupee Ledger (₹)</ThemedText>
+        <ThemedText type="subtitle">
+          Rupee Ledger (₹) · {entries.length}
+        </ThemedText>
         <ThemedText type="default" themeColor="textSecondary">
           Track losses, repair spending, and relief or insurance received.
         </ThemedText>
@@ -169,7 +176,19 @@ export function RupeeLedgerSection({
 
       {entries.length > 0 && (
         <View style={styles.list}>
-          {entries.slice(0, 8).map((entry) => (
+          <View style={styles.kindRow}>
+            {(['all', 'loss', 'repair', 'relief'] as const).map((k) => (
+              <ActionButton
+                key={k}
+                label={k === 'all' ? 'All' : k.toUpperCase()}
+                variant={filterKind === k ? 'primary' : 'outline'}
+                selected={filterKind === k}
+                onPress={() => setFilterKind(k)}
+                style={styles.kindButton}
+              />
+            ))}
+          </View>
+          {visibleEntries.slice(0, 8).map((entry) => (
             <View
               key={entry.id}
               style={[
