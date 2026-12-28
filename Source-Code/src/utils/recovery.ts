@@ -147,3 +147,10 @@ export function formatInr(amount: number): string {
   const abs = Math.round(Math.abs(amount));
   return `${sign}₹${abs.toLocaleString('en-IN')}`;
 }
+
+export function getRecoveryBadgeLabel(percentage: number): string {
+  if (percentage >= 90) return 'Nearly Restored';
+  if (percentage >= 60) return 'Good Progress';
+  if (percentage >= 25) return 'Repairs Underway';
+  return 'Needs Attention';
+}

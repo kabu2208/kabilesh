@@ -7,6 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 import {
   computeRecoveryScore,
   formatInr,
+  getRecoveryBadgeLabel,
   rankOpenDamages,
 } from '@/utils/recovery';
 
@@ -80,10 +81,10 @@ export function RecoverySummarySection({
 
         <View style={styles.ringMeta}>
           <ThemedText type="defaultBold">
-            Weighted by severity (1, 2, 3)
+            {getRecoveryBadgeLabel(score.percentage)}
           </ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            Low = 1 · Medium = 2 · High / Critical = 3. In-repair counts 40%.
+            Weighted by severity (1, 2, 3). In-repair counts 40%.
           </ThemedText>
           <ThemedText type="smallBold">
             Fixed weight: {score.fixedWeight} / {score.totalWeight}
