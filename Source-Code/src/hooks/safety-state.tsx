@@ -55,6 +55,7 @@ type SafetyStateContextValue = {
   isSafeToEnter: boolean;
   isCaptureBlocked: boolean;
   hazardCount: number;
+  lastCheckedAt: string | null;
   setAnswer: (key: HazardKey, answer: 'yes' | 'no') => void;
   reset: () => void;
 };
@@ -63,13 +64,16 @@ const SafetyStateContext = createContext<SafetyStateContextValue | null>(null);
 
 export function SafetyStateProvider({ children }: { children: ReactNode }) {
   const [answers, setAnswers] = useState<AnswersMap>(INITIAL_ANSWERS);
+  const [lastCheckedAt, setLastCheckedAt] = useState<string | null>(null);
 
   const setAnswer = useCallback((key: HazardKey, answer: 'yes' | 'no') => {
     setAnswers((prev) => ({ ...prev, [key]: answer }));
+    setLastCheckedAt(new Date().toISOString());
   }, []);
 
   const reset = useCallback(() => {
     setAnswers(INITIAL_ANSWERS);
+    setLastCheckedAt(null);
   }, []);
 
   const value = useMemo<SafetyStateContextValue>(() => {
@@ -86,10 +90,11 @@ export function SafetyStateProvider({ children }: { children: ReactNode }) {
       isSafeToEnter,
       isCaptureBlocked: hasHazard,
       hazardCount,
+      lastCheckedAt,
       setAnswer,
       reset,
     };
-  }, [answers, setAnswer, reset]);
+  }, [answers, lastCheckedAt, setAnswer, reset]);
 
   return (
     <SafetyStateContext.Provider value={value}>

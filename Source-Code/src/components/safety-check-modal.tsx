@@ -21,8 +21,15 @@ export function SafetyCheckModal({
 }: SafetyCheckModalProps) {
   const theme = useTheme();
   const { t } = useI18n();
-  const { answers, hasHazard, isSafeToEnter, hazardCount, setAnswer, reset } =
-    useSafetyState();
+  const {
+    answers,
+    hasHazard,
+    isSafeToEnter,
+    hazardCount,
+    lastCheckedAt,
+    setAnswer,
+    reset,
+  } = useSafetyState();
 
   return (
     <Modal
@@ -41,6 +48,11 @@ export function SafetyCheckModal({
                 <ThemedText type="default" themeColor="textSecondary">
                   {t.safetySubtitle}
                 </ThemedText>
+                {lastCheckedAt && (
+                  <ThemedText type="small" themeColor="textSecondary">
+                    Last checked: {new Date(lastCheckedAt).toLocaleString()}
+                  </ThemedText>
+                )}
               </View>
 
               {hasHazard && (
