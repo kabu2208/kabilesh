@@ -129,6 +129,11 @@ export async function generateAndShareClaimPdf(data: AppBackupPayload): Promise<
   return uri;
 }
 
+export function makeBackupFilename(timestampMs: number = Date.now()): string {
+  const iso = new Date(timestampMs).toISOString().replace(/[:.]/g, '-');
+  return `slate-signal-backup-${iso}.zip`;
+}
+
 export async function exportBackupZip(data: AppBackupPayload): Promise<string> {
   const zip = new JSZip();
   zip.file('data.json', JSON.stringify(data, null, 2));
@@ -151,7 +156,7 @@ export async function exportBackupZip(data: AppBackupPayload): Promise<string> {
   }
 
   const base64Zip = await zip.generateAsync({ type: 'base64' });
-  const filename = `slate-signal-backup-${Date.now()}.zip`;
+  const filename = makeBackupFilename();
   const target = new File(Paths.cache, filename);
   target.create({ overwrite: true });
   target.write(base64Zip, { encoding: 'base64' });
