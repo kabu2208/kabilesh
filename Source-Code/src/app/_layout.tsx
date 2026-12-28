@@ -4,7 +4,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo } from 'react';
 
 import AppTabs from '@/components/app-tabs';
+import { LockGate } from '@/components/lock-gate';
 import { Colors } from '@/constants/theme';
+import { AppLockProvider } from '@/hooks/app-lock';
 import { ThemePreferenceProvider, useThemePreference } from '@/hooks/theme-preference';
 
 SplashScreen.preventAutoHideAsync();
@@ -37,6 +39,7 @@ function RootNavigator() {
     <ThemeProvider value={navigationTheme}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <AppTabs />
+      <LockGate />
     </ThemeProvider>
   );
 }
@@ -44,7 +47,9 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <ThemePreferenceProvider>
-      <RootNavigator />
+      <AppLockProvider>
+        <RootNavigator />
+      </AppLockProvider>
     </ThemePreferenceProvider>
   );
 }

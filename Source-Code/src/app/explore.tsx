@@ -1,4 +1,5 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
@@ -12,6 +13,7 @@ import {
   TouchTarget,
   type ThemeColor,
 } from '@/constants/theme';
+import { useAppLock } from '@/hooks/app-lock';
 import { useThemePreference } from '@/hooks/theme-preference';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -29,6 +31,32 @@ const SWATCHES: { key: ThemeColor; label: string }[] = [
 export default function ThemeScreen() {
   const theme = useTheme();
   const { scheme, setPreference } = useThemePreference();
+  const {
+    isEnabled,
+    hasPin,
+    biometricsAvailable,
+    biometricsEnabled,
+    setPin,
+    clearPin,
+    setBiometricsEnabled,
+    setLockEnabled,
+    lockNow,
+  } = useAppLock();
+  const [pinDraft, setPinDraft] = useState('');
+
+  const handleSavePin = async () => {
+    if (!/^\d{4}$/.test(pinDraft)) {
+      Alert.alert('Invalid PIN', 'Enter a 4-digit numeric PIN.');
+      return;
+    }
+    await setPin(pinDraft);
+    await setLockEnabled(true);
+    setPinDraft('');
+    Alert.alert(
+      'PIN Saved',
+      'Optional app lock is now enabled. Safety and emergency screens remain accessible without unlocking.'
+    );
+  };
 
   return (
     <ThemedView style={styles.root}>
@@ -38,7 +66,7 @@ export default function ThemeScreen() {
           showsVerticalScrollIndicator={false}>
           <View style={styles.content}>
             <View style={styles.header}>
-              <ThemedText type="title">Theme System</ThemedText>
+              <ThemedText type="title">Theme & Security</ThemedText>
               <ThemedText type="default" themeColor="textSecondary">
                 Active palette: {scheme === 'dark' ? 'Dark' : 'Light'} mode.
                 Colors, typography, and touch targets are defined in{' '}
@@ -52,6 +80,93 @@ export default function ThemeScreen() {
                   setPreference(scheme === 'dark' ? 'light' : 'dark')
                 }
               />
+            </View>
+
+            <View
+              style={[
+                styles.card,
+                { backgroundColor: theme.surface, borderColor: theme.border },
+              ]}>
+              <ThemedText type="subtitle">App Lock (Optional)</ThemedText>
+              <ThemedText type="default" themeColor="textSecondary">
+                Protect non-emergency screens with a 4-digit PIN or fingerprint.
+                Never blocks Crisis mode, Am I Safe, Capture Damage, or Call
+                Help.
+              </ThemedText>
+
+              <ThemedText type="smallBold" style={{ color: theme.accent }}>
+                Status: {isEnabled ? 'ENABLED' : 'OFF (Optional)'}
+                {hasPin ? ' · PIN set' : ''}
+                {biometricsEnabled && biometricsAvailable
+                  ? ' · Fingerprint on'
+                  : ''}
+              </ThemedText>
+
+              <TextInput
+                value={pinDraft}
+                onChangeText={(text) =>
+                  setPinDraft(text.replace(/[^0-9]/g, '').slice(0, 4))
+                }
+                placeholder={hasPin ? 'Enter new 4-digit PIN' : 'Set 4-digit PIN'}
+                placeholderTextColor={theme.textSecondary}
+                keyboardType="number-pad"
+                secureTextEntry
+                maxLength={4}
+                style={[
+                  styles.pinInput,
+                  {
+                    backgroundColor: theme.backgroundElement,
+                    borderColor: theme.border,
+                    color: theme.text,
+                  },
+                ]}
+              />
+
+              <View style={styles.actionsStack}>
+                <ActionButton
+                  label={hasPin ? 'Update 4-Digit PIN' : 'Save PIN & Enable Lock'}
+                  variant="primary"
+                  onPress={handleSavePin}
+                />
+
+                {biometricsAvailable && (
+                  <ActionButton
+                    label={
+                      biometricsEnabled
+                        ? 'Disable Fingerprint Unlock'
+                        : 'Enable Fingerprint Unlock'
+                    }
+                    variant="secondary"
+                    onPress={async () => {
+                      const next = !biometricsEnabled;
+                      await setBiometricsEnabled(next);
+                      if (next) {
+                        await setLockEnabled(true);
+                      }
+                    }}
+                  />
+                )}
+
+                {isEnabled && (
+                  <ActionButton
+                    label="Lock App Now (Test)"
+                    variant="outline"
+                    onPress={lockNow}
+                  />
+                )}
+
+                {(hasPin || isEnabled) && (
+                  <ActionButton
+                    label="Turn Off Lock & Remove PIN"
+                    variant="secondary"
+                    onPress={async () => {
+                      await setLockEnabled(false);
+                      await setBiometricsEnabled(false);
+                      await clearPin();
+                    }}
+                  />
+                )}
+              </View>
             </View>
 
             <View
@@ -187,6 +302,15 @@ const styles = StyleSheet.create({
     borderRadius: Radii.lg,
     borderWidth: 2,
     gap: Spacing.three,
+  },
+  pinInput: {
+    minHeight: TouchTarget.minHeight,
+    borderRadius: Radii.md,
+    borderWidth: 2,
+    paddingHorizontal: Spacing.three,
+    fontSize: 20,
+    letterSpacing: 6,
+    fontWeight: '700',
   },
   swatchList: {
     gap: Spacing.two,

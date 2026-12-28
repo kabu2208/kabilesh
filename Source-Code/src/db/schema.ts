@@ -1,0 +1,134 @@
+export const DATABASE_NAME = 'slate-signal.db';
+export const CURRENT_SCHEMA_VERSION = 1;
+
+export type SafetyStatus = 'unknown' | 'safe' | 'hazard';
+export type DamageSeverity = 'low' | 'medium' | 'high' | 'critical';
+export type DamageStatus = 'open' | 'in_progress' | 'resolved';
+export type UpdateKind = 'note' | 'status_change' | 'call' | 'inspection';
+
+export interface RoomRow {
+  id: number;
+  name: string;
+  floor: string | null;
+  notes: string | null;
+  safety_status: SafetyStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface DamageRow {
+  id: number;
+  room_id: number | null;
+  title: string;
+  description: string | null;
+  severity: DamageSeverity;
+  status: DamageStatus;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PhotoRow {
+  id: number;
+  damage_id: number | null;
+  room_id: number | null;
+  uri: string;
+  caption: string | null;
+  taken_at: string;
+  created_at: string;
+}
+
+export interface UpdateRow {
+  id: number;
+  damage_id: number | null;
+  kind: UpdateKind;
+  body: string;
+  created_at: string;
+}
+
+export interface ChecklistItemRow {
+  id: number;
+  room_id: number | null;
+  title: string;
+  category: string | null;
+  is_done: 0 | 1;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Migration {
+  version: number;
+  description: string;
+  sql: string;
+}
+
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    version: 1,
+    description:
+      'Create rooms, damages, photos, updates, and checklist_items tables',
+    sql: `
+      CREATE TABLE IF NOT EXISTS rooms (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL,
+        floor TEXT,
+        notes TEXT,
+        safety_status TEXT NOT NULL DEFAULT 'unknown'
+          CHECK (safety_status IN ('unknown', 'safe', 'hazard')),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS damages (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        description TEXT,
+        severity TEXT NOT NULL DEFAULT 'medium'
+          CHECK (severity IN ('low', 'medium', 'high', 'critical')),
+        status TEXT NOT NULL DEFAULT 'open'
+          CHECK (status IN ('open', 'in_progress', 'resolved')),
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS photos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        damage_id INTEGER REFERENCES damages(id) ON DELETE CASCADE,
+        room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL,
+        uri TEXT NOT NULL,
+        caption TEXT,
+        taken_at TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS updates (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        damage_id INTEGER REFERENCES damages(id) ON DELETE CASCADE,
+        kind TEXT NOT NULL DEFAULT 'note'
+          CHECK (kind IN ('note', 'status_change', 'call', 'inspection')),
+        body TEXT NOT NULL,
+        created_at TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS checklist_items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        room_id INTEGER REFERENCES rooms(id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        category TEXT,
+        is_done INTEGER NOT NULL DEFAULT 0 CHECK (is_done IN (0, 1)),
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_damages_room_id ON damages(room_id);
+      CREATE INDEX IF NOT EXISTS idx_damages_status ON damages(status);
+      CREATE INDEX IF NOT EXISTS idx_photos_damage_id ON photos(damage_id);
+      CREATE INDEX IF NOT EXISTS idx_photos_room_id ON photos(room_id);
+      CREATE INDEX IF NOT EXISTS idx_updates_damage_id ON updates(damage_id);
+      CREATE INDEX IF NOT EXISTS idx_checklist_done_order
+        ON checklist_items(is_done, sort_order);
+    `,
+  },
+];
