@@ -1,18 +1,23 @@
 import { useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
+import { BeforeAfterSlider } from '@/components/before-after-slider';
 import { CallHelpModal } from '@/components/call-help-modal';
 import { DamageCaptureModal } from '@/components/damage-capture-modal';
 import { DamageLogModal } from '@/components/damage-log-modal';
+import { DamageTimelineSection } from '@/components/damage-timeline-section';
 import { DisasterGuidesSection } from '@/components/disaster-guides-section';
 import { GoBagChecklist } from '@/components/go-bag-checklist';
 import { HouseMapSection } from '@/components/house-map-section';
+import { RecoverySummarySection } from '@/components/recovery-summary-section';
+import { RupeeLedgerSection } from '@/components/rupee-ledger-section';
 import { SafetyCheckModal } from '@/components/safety-check-modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
+import { ToolsPanel } from '@/components/tools-panel';
 import { VoiceNotesSection } from '@/components/voice-notes-section';
 import {
   BottomTabInset,
@@ -22,25 +27,40 @@ import {
   TouchTarget,
 } from '@/constants/theme';
 import {
+  DEMO_DAMAGES,
+  DEMO_LEDGER,
+  DEMO_ROOMS,
+  DEMO_UPDATES,
+} from '@/data/demo-flooded-house';
+import {
+  CURRENT_SCHEMA_VERSION,
   damagesRepo,
+  ledgerRepo,
   photosRepo,
   roomsRepo,
+  updatesRepo,
   voiceNotesRepo,
   type DamageRow,
   type DamageSeverity,
   type DamageType,
+  type LedgerEntryRow,
+  type LedgerKind,
   type PhotoRow,
   type RoomRow,
   type ShotType,
+  type TimelineStage,
+  type UpdateRow,
   type VoiceNoteRow,
 } from '@/db';
 import { useAppLock } from '@/hooks/app-lock';
+import { useI18n } from '@/hooks/i18n';
 import { useSafetyState } from '@/hooks/safety-state';
 import {
   useThemePreference,
   type ThemePreference,
 } from '@/hooks/theme-preference';
 import { useTheme } from '@/hooks/use-theme';
+import type { AppBackupPayload } from '@/utils/claim-export';
 
 type HomeMode = 'calm' | 'crisis';
 
@@ -75,11 +95,13 @@ function makeMemoryRooms(): RoomRow[] {
 export default function HomeScreen() {
   const router = useRouter();
   const theme = useTheme();
+  const { t } = useI18n();
   const { preference, scheme, setPreference } = useThemePreference();
   const { isEnabled: lockEnabled, isLocked, emergencyBypass } = useAppLock();
   const { hasHazard, isCaptureBlocked } = useSafetyState();
 
   const [homeMode, setHomeMode] = useState<HomeMode>('calm');
+  const [demoMode, setDemoMode] = useState(false);
   const [safetyVisible, setSafetyVisible] = useState(false);
   const [callHelpVisible, setCallHelpVisible] = useState(false);
   const [captureVisible, setCaptureVisible] = useState(false);
@@ -88,6 +110,8 @@ export default function HomeScreen() {
   const [rooms, setRooms] = useState<RoomRow[]>(() => makeMemoryRooms());
   const [damages, setDamages] = useState<DamageRow[]>([]);
   const [photos, setPhotos] = useState<PhotoRow[]>([]);
+  const [updates, setUpdates] = useState<UpdateRow[]>([]);
+  const [ledger, setLedger] = useState<LedgerEntryRow[]>([]);
   const [voiceNotes, setVoiceNotes] = useState<VoiceNoteRow[]>([]);
   const [selectedRoomId, setSelectedRoomId] = useState<number | null>(1);
   const [usingMemoryFallback, setUsingMemoryFallback] = useState(
@@ -97,7 +121,13 @@ export default function HomeScreen() {
 
   const safetyOnly = lockEnabled && isLocked && emergencyBypass;
   const isCrisis = safetyOnly || homeMode === 'crisis';
-  const selectedRoom = rooms.find((r) => r.id === selectedRoomId) ?? rooms[0] ?? null;
+
+  const activeRooms = demoMode ? [...DEMO_ROOMS] : rooms;
+  const activeDamages = demoMode ? [...DEMO_DAMAGES] : damages;
+  const activeUpdates = demoMode ? [...DEMO_UPDATES] : updates;
+  const activeLedger = demoMode ? [...DEMO_LEDGER] : ledger;
+  const selectedRoom =
+    activeRooms.find((r) => r.id === selectedRoomId) ?? activeRooms[0] ?? null;
 
   const loadWorkspaceData = useCallback(async () => {
     if (Platform.OS === 'web') {
@@ -112,14 +142,19 @@ export default function HomeScreen() {
         }
         roomRows = await roomsRepo.list();
       }
-      const [damageRows, photoRows, noteRows] = await Promise.all([
-        damagesRepo.list(),
-        photosRepo.list(),
-        voiceNotesRepo.list(),
-      ]);
+      const [damageRows, photoRows, updateRows, ledgerRows, noteRows] =
+        await Promise.all([
+          damagesRepo.list(),
+          photosRepo.list(),
+          updatesRepo.list(),
+          ledgerRepo.list(),
+          voiceNotesRepo.list(),
+        ]);
       setRooms(roomRows);
       setDamages(damageRows);
       setPhotos(photoRows);
+      setUpdates(updateRows);
+      setLedger(ledgerRows);
       setVoiceNotes(noteRows);
       setSelectedRoomId((prev) => prev ?? roomRows[0]?.id ?? null);
       setUsingMemoryFallback(false);
@@ -139,8 +174,12 @@ export default function HomeScreen() {
     damage_type: DamageType;
     severity: DamageSeverity;
   }) => {
+    if (demoMode) {
+      Alert.alert('Demo Mode', 'Exit Demo Mode to save real damage entries.');
+      return;
+    }
     if (!usingMemoryFallback) {
-      await damagesRepo.create({
+      const damageId = await damagesRepo.create({
         room_id: input.room_id,
         title: input.title,
         description: input.description || null,
@@ -148,13 +187,20 @@ export default function HomeScreen() {
         severity: input.severity,
         status: 'open',
       });
+      await updatesRepo.create({
+        damage_id: damageId,
+        kind: 'status_change',
+        stage: 'found',
+        body: `Logged ${input.severity} damage: ${input.title}`,
+      });
       await loadWorkspaceData();
       return;
     }
     const ts = new Date().toISOString();
+    const id = Date.now();
     setDamages((prev) => [
       {
-        id: Date.now(),
+        id,
         room_id: input.room_id,
         title: input.title,
         description: input.description || null,
@@ -166,6 +212,119 @@ export default function HomeScreen() {
       },
       ...prev,
     ]);
+    setUpdates((prev) => [
+      {
+        id: id + 1,
+        damage_id: id,
+        kind: 'status_change',
+        stage: 'found',
+        body: `Logged ${input.severity} damage: ${input.title}`,
+        cost_inr: null,
+        photo_uri: null,
+        created_at: ts,
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleAddTimelineUpdate = async (input: {
+    damage_id: number;
+    stage: TimelineStage;
+    body: string;
+    cost_inr: number | null;
+    photo_uri: string | null;
+  }) => {
+    if (demoMode) {
+      Alert.alert('Demo Mode', 'Exit Demo Mode to modify real timelines.');
+      return;
+    }
+    const nextStatus =
+      input.stage === 'fixed'
+        ? 'resolved'
+        : input.stage === 'repair_started'
+          ? 'in_progress'
+          : 'open';
+
+    if (!usingMemoryFallback) {
+      await updatesRepo.create({
+        damage_id: input.damage_id,
+        kind: 'status_change',
+        stage: input.stage,
+        body: input.body,
+        cost_inr: input.cost_inr,
+        photo_uri: input.photo_uri,
+      });
+      await damagesRepo.update(input.damage_id, { status: nextStatus });
+      if (input.cost_inr && input.cost_inr > 0) {
+        await ledgerRepo.create({
+          damage_id: input.damage_id,
+          kind: 'repair',
+          amount_inr: input.cost_inr,
+          note: input.body,
+        });
+      }
+      await loadWorkspaceData();
+      return;
+    }
+    const ts = new Date().toISOString();
+    setUpdates((prev) => [
+      {
+        id: Date.now(),
+        damage_id: input.damage_id,
+        kind: 'status_change',
+        stage: input.stage,
+        body: input.body,
+        cost_inr: input.cost_inr,
+        photo_uri: input.photo_uri,
+        created_at: ts,
+      },
+      ...prev,
+    ]);
+    setDamages((prev) =>
+      prev.map((d) =>
+        d.id === input.damage_id
+          ? { ...d, status: nextStatus, updated_at: ts }
+          : d
+      )
+    );
+  };
+
+  const handleAddLedger = async (input: {
+    kind: LedgerKind;
+    amount_inr: number;
+    note: string;
+  }) => {
+    if (demoMode) {
+      Alert.alert('Demo Mode', 'Exit Demo Mode to edit your real ledger.');
+      return;
+    }
+    if (!usingMemoryFallback) {
+      await ledgerRepo.create(input);
+      await loadWorkspaceData();
+      return;
+    }
+    setLedger((prev) => [
+      {
+        id: Date.now(),
+        damage_id: null,
+        room_id: null,
+        kind: input.kind,
+        amount_inr: input.amount_inr,
+        note: input.note,
+        created_at: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const handleDeleteLedger = async (id: number) => {
+    if (demoMode) return;
+    if (!usingMemoryFallback) {
+      await ledgerRepo.remove(id);
+      await loadWorkspaceData();
+      return;
+    }
+    setLedger((prev) => prev.filter((e) => e.id !== id));
   };
 
   const handleSavePhoto = async (input: {
@@ -178,6 +337,10 @@ export default function HomeScreen() {
     sha256: string;
     taken_at: string;
   }) => {
+    if (demoMode) {
+      Alert.alert('Demo Mode', 'Exit Demo Mode to save real photos.');
+      return;
+    }
     if (!usingMemoryFallback) {
       await photosRepo.create({
         room_id: input.room_id,
@@ -216,6 +379,7 @@ export default function HomeScreen() {
     uri: string;
     duration_ms: number | null;
   }) => {
+    if (demoMode) return;
     if (!usingMemoryFallback) {
       await voiceNotesRepo.create({
         room_id: input.room_id,
@@ -225,7 +389,6 @@ export default function HomeScreen() {
       await loadWorkspaceData();
       return;
     }
-    const ts = new Date().toISOString();
     setVoiceNotes((prev) => [
       {
         id: Date.now(),
@@ -233,19 +396,45 @@ export default function HomeScreen() {
         room_id: input.room_id,
         uri: input.uri,
         duration_ms: input.duration_ms,
-        created_at: ts,
+        created_at: new Date().toISOString(),
       },
       ...prev,
     ]);
   };
 
   const handleDeleteVoiceNote = async (id: number) => {
+    if (demoMode) return;
     if (!usingMemoryFallback) {
       await voiceNotesRepo.remove(id);
       await loadWorkspaceData();
       return;
     }
     setVoiceNotes((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const handleRestoreBackup = async (backup: AppBackupPayload) => {
+    setDemoMode(false);
+    setRooms([...backup.rooms]);
+    setDamages([...backup.damages]);
+    setPhotos([...(backup.photos ?? [])]);
+    setUpdates([...(backup.updates ?? [])]);
+    setLedger([...(backup.ledger ?? [])]);
+    setVoiceNotes([...(backup.voiceNotes ?? [])]);
+    Alert.alert(
+      'Backup Restored',
+      `Loaded ${backup.rooms.length} rooms and ${backup.damages.length} damages.`
+    );
+  };
+
+  const backupPayload: AppBackupPayload = {
+    schemaVersion: CURRENT_SCHEMA_VERSION,
+    exportedAt: new Date().toISOString(),
+    rooms: activeRooms,
+    damages: activeDamages,
+    photos,
+    updates: activeUpdates,
+    ledger: activeLedger,
+    voiceNotes,
   };
 
   return (
@@ -258,6 +447,23 @@ export default function HomeScreen() {
           ]}
           showsVerticalScrollIndicator={false}>
           <View style={styles.content}>
+            {demoMode && (
+              <View
+                style={[
+                  styles.demoBanner,
+                  {
+                    backgroundColor: theme.accent,
+                    borderColor: theme.accentPressed,
+                  },
+                ]}>
+                <ThemedText
+                  type="smallBold"
+                  style={{ color: theme.accentText, textAlign: 'center' }}>
+                  {t.demoModeBanner}
+                </ThemedText>
+              </View>
+            )}
+
             {!safetyOnly && (
               <View
                 style={[
@@ -265,14 +471,14 @@ export default function HomeScreen() {
                   { backgroundColor: theme.surface, borderColor: theme.border },
                 ]}>
                 <ActionButton
-                  label="Calm"
+                  label={t.calm}
                   variant={!isCrisis ? 'secondary' : 'outline'}
                   selected={!isCrisis}
                   onPress={() => setHomeMode('calm')}
                   style={styles.toggleButton}
                 />
                 <ActionButton
-                  label="Crisis"
+                  label={t.crisis}
                   variant={isCrisis ? 'primary' : 'outline'}
                   selected={isCrisis}
                   onPress={() => setHomeMode('crisis')}
@@ -293,34 +499,29 @@ export default function HomeScreen() {
                       },
                     ]}>
                     <ThemedText type="title" style={{ color: theme.accent }}>
-                      DO NOT ENTER
+                      {t.doNotEnter}
                     </ThemedText>
                     <ThemedText type="defaultBold">
-                      Hazard reported in safety check. Capture Damage is
-                      blocked.
+                      {t.doNotEnterSub}
                     </ThemedText>
                   </View>
                 )}
 
                 <ActionButton
-                  label="Am I Safe"
+                  label={t.amISafe}
                   variant="secondary"
                   onPress={() => setSafetyVisible(true)}
                   style={styles.crisisButton}
                 />
                 <ActionButton
-                  label={
-                    isCaptureBlocked
-                      ? 'Capture Damage (Blocked)'
-                      : 'Capture Damage'
-                  }
+                  label={isCaptureBlocked ? t.captureBlocked : t.captureDamage}
                   variant="secondary"
                   disabled={isCaptureBlocked}
                   onPress={() => setCaptureVisible(true)}
                   style={styles.crisisButton}
                 />
                 <ActionButton
-                  label="Call Help"
+                  label={t.callHelp}
                   variant="primary"
                   onPress={() => setCallHelpVisible(true)}
                   style={styles.crisisButton}
@@ -387,6 +588,22 @@ export default function HomeScreen() {
                   </View>
                 </View>
 
+                <RecoverySummarySection
+                  damages={activeDamages}
+                  ledger={activeLedger}
+                  updates={activeUpdates}
+                />
+
+                <ToolsPanel
+                  payload={backupPayload}
+                  demoMode={demoMode}
+                  onToggleDemoMode={(next) => {
+                    setDemoMode(next);
+                    setSelectedRoomId(next ? DEMO_ROOMS[0].id : rooms[0]?.id ?? 1);
+                  }}
+                  onRestoreBackup={handleRestoreBackup}
+                />
+
                 <View
                   style={[
                     styles.card,
@@ -396,11 +613,6 @@ export default function HomeScreen() {
                     },
                   ]}>
                   <ThemedText type="subtitle">Appearance</ThemedText>
-                  <ThemedText type="default" themeColor="textSecondary">
-                    Follow the device setting or preview light and dark modes
-                    right away.
-                  </ThemedText>
-
                   <View style={styles.modeRow}>
                     {THEME_OPTIONS.map((option) => (
                       <ActionButton
@@ -464,14 +676,29 @@ export default function HomeScreen() {
                 </View>
 
                 <HouseMapSection
-                  rooms={rooms}
-                  damages={damages}
+                  rooms={activeRooms}
+                  damages={activeDamages}
                   selectedRoomId={selectedRoom?.id ?? null}
                   onSelectRoom={(room) => setSelectedRoomId(room.id)}
                   onLogDamageForRoom={(room) => {
                     setSelectedRoomId(room.id);
                     setDamageLogVisible(true);
                   }}
+                />
+
+                <DamageTimelineSection
+                  damages={activeDamages}
+                  updates={activeUpdates}
+                  photos={photos}
+                  onAddUpdate={handleAddTimelineUpdate}
+                />
+
+                <BeforeAfterSlider photos={photos} />
+
+                <RupeeLedgerSection
+                  entries={activeLedger}
+                  onAddEntry={handleAddLedger}
+                  onDeleteEntry={handleDeleteLedger}
                 />
 
                 <VoiceNotesSection
@@ -516,7 +743,7 @@ export default function HomeScreen() {
 
       <DamageLogModal
         visible={damageLogVisible}
-        rooms={rooms}
+        rooms={activeRooms}
         initialRoomId={selectedRoom?.id ?? null}
         onClose={() => setDamageLogVisible(false)}
         onSave={handleSaveDamage}
@@ -547,6 +774,12 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: MaxContentWidth,
     gap: Spacing.four,
+  },
+  demoBanner: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radii.md,
+    borderWidth: 2,
   },
   toggleBar: {
     flexDirection: 'row',
