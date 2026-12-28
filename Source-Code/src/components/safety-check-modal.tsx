@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { ActionButton } from '@/components/action-button';
 import { ThemedText } from '@/components/themed-text';
 import { MaxContentWidth, Radii, Spacing } from '@/constants/theme';
+import { useI18n } from '@/hooks/i18n';
 import { HAZARD_QUESTIONS, useSafetyState } from '@/hooks/safety-state';
 import { useTheme } from '@/hooks/use-theme';
 
@@ -19,6 +20,7 @@ export function SafetyCheckModal({
   onCallHelp,
 }: SafetyCheckModalProps) {
   const theme = useTheme();
+  const { t } = useI18n();
   const { answers, hasHazard, isSafeToEnter, hazardCount, setAnswer, reset } =
     useSafetyState();
 
@@ -35,10 +37,9 @@ export function SafetyCheckModal({
             showsVerticalScrollIndicator={false}>
             <View style={styles.content}>
               <View style={styles.header}>
-                <ThemedText type="title">Am I Safe?</ThemedText>
+                <ThemedText type="title">{t.amISafe}</ThemedText>
                 <ThemedText type="default" themeColor="textSecondary">
-                  Answer all 4 checks before entering or capturing damage. Any
-                  &ldquo;Yes&rdquo; blocks capture immediately.
+                  {t.safetySubtitle}
                 </ThemedText>
               </View>
 
@@ -52,14 +53,14 @@ export function SafetyCheckModal({
                     },
                   ]}>
                   <ThemedText type="title" style={{ color: theme.accent }}>
-                    DO NOT ENTER
+                    {t.doNotEnter}
                   </ThemedText>
                   <ThemedText type="defaultBold">
                     {hazardCount} active hazard{hazardCount > 1 ? 's' : ''}{' '}
-                    reported. Capture Damage is blocked until safe.
+                    reported. {t.doNotEnterSub}
                   </ThemedText>
                   <ActionButton
-                    label="Call Help Now"
+                    label={t.callHelpNow}
                     variant="primary"
                     onPress={onCallHelp}
                     style={styles.callHelpButton}
@@ -76,12 +77,10 @@ export function SafetyCheckModal({
                       borderColor: theme.border,
                     },
                   ]}>
-                  <ThemedText type="subtitle">
-                    No reported hazards — proceed with caution
-                  </ThemedText>
+                  <ThemedText type="subtitle">{t.safeToEnter}</ThemedText>
                   <ThemedText type="default" themeColor="textSecondary">
-                    All 4 safety checks are &ldquo;No&rdquo;. Capture Damage is
-                    available.
+                    All 4 safety checks are &ldquo;{t.no}&rdquo;. Capture Damage
+                    is available.
                   </ThemedText>
                 </View>
               )}
@@ -100,21 +99,21 @@ export function SafetyCheckModal({
                             current === 'yes' ? theme.accent : theme.border,
                         },
                       ]}>
-                      <ThemedText type="subtitle">{item.label}</ThemedText>
+                      <ThemedText type="subtitle">{t[item.key]}</ThemedText>
                       <ThemedText type="default" themeColor="textSecondary">
                         {item.detail}
                       </ThemedText>
 
                       <View style={styles.answerRow}>
                         <ActionButton
-                          label="Yes"
+                          label={t.yes}
                           variant={current === 'yes' ? 'primary' : 'outline'}
                           selected={current === 'yes'}
                           onPress={() => setAnswer(item.key, 'yes')}
                           style={styles.answerButton}
                         />
                         <ActionButton
-                          label="No"
+                          label={t.no}
                           variant="secondary"
                           selected={current === 'no'}
                           onPress={() => setAnswer(item.key, 'no')}
@@ -128,12 +127,12 @@ export function SafetyCheckModal({
 
               <View style={styles.footerActions}>
                 <ActionButton
-                  label="Reset Safety Check"
+                  label={t.resetSafetyCheck}
                   variant="outline"
                   onPress={reset}
                 />
                 <ActionButton
-                  label="Back to Crisis Home"
+                  label={t.backToCrisisHome}
                   variant="secondary"
                   onPress={onClose}
                 />
