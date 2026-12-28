@@ -186,6 +186,10 @@ export function DisasterGuidesSection() {
           <ThemedText type="code" themeColor="textSecondary">
             {activeGuide.sourceUrl}
           </ThemedText>
+          <ThemedText type="smallBold" style={{ color: theme.accent }}>
+            India Helplines: 112 (Emergency) · 101 (Fire) · 108 (Ambulance) ·
+            1078 (NDMA)
+          </ThemedText>
         </View>
       </View>
     </View>
