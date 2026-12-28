@@ -7,6 +7,7 @@ import AppTabs from '@/components/app-tabs';
 import { LockGate } from '@/components/lock-gate';
 import { Colors } from '@/constants/theme';
 import { AppLockProvider } from '@/hooks/app-lock';
+import { SafetyStateProvider } from '@/hooks/safety-state';
 import { ThemePreferenceProvider, useThemePreference } from '@/hooks/theme-preference';
 
 SplashScreen.preventAutoHideAsync();
@@ -47,9 +48,11 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <ThemePreferenceProvider>
-      <AppLockProvider>
-        <RootNavigator />
-      </AppLockProvider>
+      <SafetyStateProvider>
+        <AppLockProvider>
+          <RootNavigator />
+        </AppLockProvider>
+      </SafetyStateProvider>
     </ThemePreferenceProvider>
   );
 }

@@ -4,6 +4,7 @@ import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/action-button';
+import { SafetyCheckModal } from '@/components/safety-check-modal';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import {
@@ -16,6 +17,7 @@ import {
 import {
   useAppLock,
 } from '@/hooks/app-lock';
+import { useSafetyState } from '@/hooks/safety-state';
 import {
   useThemePreference,
   type ThemePreference,
@@ -35,11 +37,17 @@ export default function HomeScreen() {
   const theme = useTheme();
   const { preference, scheme, setPreference } = useThemePreference();
   const { isEnabled: lockEnabled, isLocked, emergencyBypass } = useAppLock();
+  const { hasHazard, isCaptureBlocked } = useSafetyState();
   const [homeMode, setHomeMode] = useState<HomeMode>('calm');
+  const [safetyVisible, setSafetyVisible] = useState(false);
   const [tapCount, setTapCount] = useState(0);
 
   const safetyOnly = lockEnabled && isLocked && emergencyBypass;
   const isCrisis = safetyOnly || homeMode === 'crisis';
+
+  const handleCallHelp = () => {
+    Alert.alert('Call Help', 'Emergency calling flow coming next.');
+  };
 
   return (
     <ThemedView style={styles.root}>
@@ -76,17 +84,39 @@ export default function HomeScreen() {
 
             {isCrisis ? (
               <View style={styles.crisisActions}>
+                {hasHazard && (
+                  <View
+                    style={[
+                      styles.hazardBanner,
+                      {
+                        backgroundColor: theme.accentSoft,
+                        borderColor: theme.accent,
+                      },
+                    ]}>
+                    <ThemedText type="title" style={{ color: theme.accent }}>
+                      DO NOT ENTER
+                    </ThemedText>
+                    <ThemedText type="defaultBold">
+                      Hazard reported in safety check. Capture Damage is
+                      blocked.
+                    </ThemedText>
+                  </View>
+                )}
+
                 <ActionButton
                   label="Am I Safe"
                   variant="secondary"
-                  onPress={() =>
-                    Alert.alert('Am I Safe', 'Safety check flow coming next.')
-                  }
+                  onPress={() => setSafetyVisible(true)}
                   style={styles.crisisButton}
                 />
                 <ActionButton
-                  label="Capture Damage"
+                  label={
+                    isCaptureBlocked
+                      ? 'Capture Damage (Blocked)'
+                      : 'Capture Damage'
+                  }
                   variant="secondary"
+                  disabled={isCaptureBlocked}
                   onPress={() =>
                     Alert.alert(
                       'Capture Damage',
@@ -98,12 +128,7 @@ export default function HomeScreen() {
                 <ActionButton
                   label="Call Help"
                   variant="primary"
-                  onPress={() =>
-                    Alert.alert(
-                      'Call Help',
-                      'Emergency calling flow coming next.'
-                    )
-                  }
+                  onPress={handleCallHelp}
                   style={styles.crisisButton}
                 />
               </View>
@@ -234,6 +259,15 @@ export default function HomeScreen() {
           </View>
         </ScrollView>
       </SafeAreaView>
+
+      <SafetyCheckModal
+        visible={safetyVisible}
+        onClose={() => setSafetyVisible(false)}
+        onCallHelp={() => {
+          setSafetyVisible(false);
+          handleCallHelp();
+        }}
+      />
     </ThemedView>
   );
 }
@@ -272,6 +306,12 @@ const styles = StyleSheet.create({
   },
   crisisActions: {
     gap: Spacing.four,
+  },
+  hazardBanner: {
+    padding: Spacing.four,
+    borderRadius: Radii.lg,
+    borderWidth: 3,
+    gap: Spacing.two,
   },
   crisisButton: {
     minHeight: 72,
